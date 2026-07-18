@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="sk" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Hypotéka 360 – komplexná slovenská hypotekárna a finančná kalkulačka.">
+  <title>Hypotéka 360 · Kompletný obraz o vašom bývaní</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <script defer src="js/config.js"></script>
+  <script defer src="js/calculations.js"></script>
+  <script defer src="js/validation.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="assets/logo.svg" alt="">
+        <div><h1>Hypotéka 360</h1><p>Kompletný obraz o vašom budúcom bývaní</p></div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="Prepnúť tmavý režim" title="Svetlý / tmavý režim"><span aria-hidden="true">◐</span></button>
+        <button class="button secondary" id="new-calculation" type="button">Nový výpočet</button>
+        <button class="button" id="save-scenario" type="button">Uložiť scenár</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="hero card" aria-labelledby="summary-title">
+      <div class="hero-top">
+        <div><p class="eyebrow">Váš finančný prehľad</p><h2 id="summary-title">Rozhodujte sa s celým obrazom</h2><p>Výsledky sa aktualizujú automaticky pri každej zmene.</p></div>
+        <span class="badge" id="rules-badge"><span class="status-dot"></span> Pravidlá aktualizované 1. 7. 2026</span>
+      </div>
+      <div class="summary-grid" aria-live="polite">
+        <article class="summary-card"><span class="label">Mesačná splátka hypotéky</span><strong class="big-value value" id="sum-payment">—</strong><span class="subvalue" id="sum-payment-sub">anuitná splátka</span></article>
+        <article class="summary-card"><span class="label">Celkové mesačné bývanie</span><strong class="big-value value" id="sum-housing">—</strong><span class="subvalue" id="sum-housing-sub">vrátane prevádzky</span></article>
+        <article class="summary-card"><span class="label">Potrebný vlastný kapitál</span><strong class="big-value value" id="sum-capital">—</strong><span class="subvalue" id="sum-capital-sub">vklad a vedľajšie náklady</span></article>
+        <article class="summary-card"><span class="label">Odporúčaný čistý príjem</span><strong class="big-value value" id="sum-income">—</strong><span class="subvalue">nie garancia schválenia</span></article>
+        <article class="summary-card"><span class="label">Celkové preplatenie</span><strong class="big-value value" id="sum-overpayment">—</strong><span class="subvalue" id="sum-overpayment-sub">úroky počas splatnosti</span></article>
+        <article class="summary-card rating" id="rating-card"><span class="label">Finančné hodnotenie</span><strong class="big-value" id="sum-rating">—</strong><span class="subvalue" id="sum-score">Interné skóre —/100</span></article>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <aside class="input-column" aria-label="Vstupné údaje">
+        <section class="accordion card open">
+          <button class="accordion-header" type="button" aria-expanded="true"><span class="section-number">1</span><strong>Nehnuteľnosť</strong><span class="chevron">⌄</span></button>
+          <div class="accordion-content">
+            <div class="input-grid">
+              <div class="field full"><label for="property-type">Typ nehnuteľnosti</label><select class="control state-input" id="property-type" data-path="property.type"><option value="apartment">Byt</option><option value="house">Rodinný dom</option><option value="newbuild">Novostavba</option><option value="land">Pozemok a výstavba</option></select></div>
+              <div class="field"><label for="property-price">Kúpna cena</label><div class="input-affix"><input class="control state-input" id="property-price" data-path="property.price" type="number" min="1" step="1000"><span>€</span></div><small class="field-error" data-error-for="property.price"></small></div>
+              <div class="field"><label for="bank-value">Bankou uznaná hodnota <span class="tooltip" tabindex="0" data-tooltip="Hodnota, z ktorej banka počíta LTV. Môže byť nižšia než kúpna cena.">?</span></label><div class="input-affix"><input class="control state-input" id="bank-value" data-path="property.bankValue" type="number" min="1" step="1000"><span>€</span></div><small class="field-error" data-error-for="property.bankValue"></small></div>
+              <div class="field"><label for="area">Rozloha</label><div class="input-affix"><input class="control state-input" id="area" data-path="property.area" type="number" min="1" step="1"><span>m²</span></div></div>
+              <div class="field"><label>Cena za m²</label><output class="control value" id="price-per-m2">—</output></div>
+              <div class="field full"><label for="location">Lokalita (voliteľné)</label><input class="control state-input" id="location" data-path="property.location" type="text" maxlength="100"></div>
+              <div class="field"><label for="owned-properties">Vlastnené rezidenčné nehnuteľnosti</label><input class="control state-input" id="owned-properties" data-path="property.ownedProperties" type="number" min="0" max="20" step="1"></div>
+              <div class="field"><span class="label">Prvé bývanie</span><label class="toggle-row">Áno / nie <span class="switch"><input class="state-input" data-path="property.firstHome" type="checkbox"><span></span></span></label></div>
+            </div>
+            <div class="info-box" id="valuation-note" style="margin-top:1rem"></div>
+          </div>
+        </section>
+
+        <section class="accordion card open">
+          <button class="accordion-header" type="button" aria-expanded="true"><span class="section-number">2</span><strong>Financovanie</strong><span class="chevron">⌄</span></button>
+          <div class="accordion-content">
+            <div class="toggle-row"><span><strong>Hypotéku dopočítať automaticky</strong><br><small class="muted">Kúpna cena mínus vlastné zdroje</small></span><label class="switch"><input class="state-input" data-path="financing.autoLoan" type="checkbox"><span></span></label></div>
+            <div class="input-grid">
+              <div class="field"><label for="own-funds">Vlastné zdroje <span class="tooltip" tabindex="0" data-tooltip="Peniaze, ktoré vložíte do kúpnej ceny z vlastných úspor.">?</span></label><div class="input-affix"><input class="control state-input" id="own-funds" data-path="financing.ownFunds" type="number" min="0" step="1000"><span>€</span></div><small class="field-error" data-error-for="financing.ownFunds"></small></div>
+              <div class="field"><label for="loan-amount">Výška hypotéky</label><div class="input-affix"><input class="control state-input" id="loan-amount" data-path="financing.requestedLoan" type="number" min="0" step="1000"><span>€</span></div><small class="field-error" data-error-for="financing.requestedLoan"></small></div>
+              <div class="field full"><label for="rate-range">Ročná úroková sadzba <span class="tooltip" tabindex="0" data-tooltip="Cena požičaných peňazí vyjadrená percentom za rok.">?</span></label><div class="range-pair"><input class="linked-range" id="rate-range" data-target-path="financing.baseRate" type="range" min="0" max="15" step="0.01"><div class="input-affix"><input class="control state-input" data-path="financing.baseRate" type="number" min="0" max="30" step="0.01"><span>%</span></div></div><small class="field-error" data-error-for="financing.baseRate"></small></div>
+              <div class="field full"><label for="term-range">Splatnosť <span class="tooltip" tabindex="0" data-tooltip="Obdobie, počas ktorého úver postupne splatíte.">?</span></label><div class="range-pair"><input class="linked-range" id="term-range" data-target-path="financing.termYears" type="range" min="5" max="30" step="1"><div class="input-affix"><input class="control state-input" data-path="financing.termYears" type="number" min="5" max="30" step="1"><span>rokov</span></div></div><small class="field-error" data-error-for="financing.termYears"></small></div>
+              <div class="field"><label for="fix-years">Dĺžka fixácie <span class="tooltip" tabindex="0" data-tooltip="Obdobie, počas ktorého banka nemení dohodnutú úrokovú sadzbu.">?</span></label><select class="control state-input" id="fix-years" data-path="financing.fixYears"><option value="1">1 rok</option><option value="3">3 roky</option><option value="5">5 rokov</option><option value="10">10 rokov</option><option value="15">15 rokov</option><option value="30">Celá splatnosť</option></select></div>
+              <div class="field"><label for="discount">Zníženie za bankové produkty</label><div class="input-affix"><input class="control state-input" id="discount" data-path="financing.productDiscount" type="number" min="0" max="5" step="0.01"><span>p. b.</span></div></div>
+              <div class="field"><label for="fee">Poplatok za úver</label><div class="input-affix"><input class="control state-input" id="fee" data-path="financing.originationFee" type="number" min="0" step="10"><span>€</span></div></div>
+              <div class="field"><label for="loan-insurance">Poistenie úveru mesačne</label><div class="input-affix"><input class="control state-input" id="loan-insurance" data-path="financing.loanInsurance" type="number" min="0" step="1"><span>€</span></div></div>
+              <div class="field full"><div class="toggle-row"><span><strong>Zadať vlastnú výslednú sadzbu</strong></span><label class="switch"><input class="state-input" data-path="financing.customRateEnabled" type="checkbox"><span></span></label></div></div>
+              <div class="field full custom-rate-field"><label for="custom-rate">Vlastná výsledná sadzba</label><div class="input-affix"><input class="control state-input" id="custom-rate" data-path="financing.customRate" type="number" min="0" max="30" step="0.01"><span>%</span></div></div>
+              <div class="field full"><div class="toggle-row"><span><strong>Fixácia počas celej splatnosti</strong><br><small class="muted">Umožní vypnúť úrokový šok</small></span><label class="switch"><input class="state-input" data-path="financing.fullTermFixed" type="checkbox"><span></span></label></div></div>
+              <div class="field full disable-stress-field"><div class="toggle-row"><span>Vypnúť úrokový stres test</span><label class="switch"><input class="state-input" data-path="financing.disableStress" type="checkbox"><span></span></label></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="accordion card open">
+          <button class="accordion-header" type="button" aria-expanded="true"><span class="section-number">3</span><strong>Žiadatelia a príjmy</strong><span class="chevron">⌄</span></button>
+          <div class="accordion-content">
+            <div class="subsection-head"><div><h4>Príjmy domácnosti</h4><small class="muted">Podporujeme jedného alebo dvoch žiadateľov</small></div><button class="button secondary small" id="toggle-applicant" type="button">Pridať žiadateľa</button></div>
+            <div id="applicants-container"></div>
+            <div class="info-box" style="margin-top:1rem">Banky môžu rôzne typy príjmu posudzovať odlišne. Výpočet preto pracuje iba s percentom, ktoré sami označíte ako akceptované.</div>
+          </div>
+        </section>
+
+        <section class="accordion card">
+          <button class="accordion-header" type="button" aria-expanded="false"><span class="section-number">4</span><strong>Domácnosť</strong><span class="chevron">⌄</span></button>
+          <div class="accordion-content">
+            <div class="input-grid">
+              <div class="field"><label for="adults">Počet dospelých</label><input class="control state-input" id="adults" data-path="household.adults" type="number" min="1" max="10" step="1"></div>
+              <div class="field"><label for="children">Počet detí</label><input class="control state-input" id="children" data-path="household.children" type="number" min="0" max="15" step="1"></div>
+              <div class="field full"><span class="label">Spôsob zadania výdavkov</span><div class="segmented" id="household-mode"><button type="button" data-mode="simple">Jednoduchý</button><button type="button" data-mode="detail">Detailný</button></div></div>
+              <div class="field full simple-cost-field"><label for="simple-costs">Pravidelné životné náklady</label><div class="input-affix"><input class="control state-input" id="simple-costs" data-path="household.simpleCosts" type="number" min="0" step="50"><span>€</span></div></div>
+            </div>
+            <div class="input-grid detail-cost-fields" id="household-detail-fields"></div>
+          </div>
+        </section>
+
+        <section class="accordion card">
+          <button class="accordion-header" type="button" aria-expanded="false"><span class="section-number">5</span><strong>Existujúce záväzky</strong><span class="chevron">⌄</span></button>
+          <div class="accordion-content">
+            <div class="subsection-head"><div><h4>Úvery a povinné platby</h4><small class="muted">Pridajte ľubovoľný počet záväzkov</small></div><button class="button secondary small" id="add-liability" type="button">+ Pridať</button></div>
+            <div id="liabilities-container"></div>
+            <h4 style="margin:1.2rem 0 .8rem">Karty a prečerpania</h4>
+            <div class="input-grid three">
+              <div class="field"><label for="credit-limit">Limity kreditných kariet</label><div class="input-affix"><input class="control state-input" id="credit-limit" data-path="revolving.creditLimit" type="number" min="0" step="100"><span>€</span></div></div>
+              <div class="field"><label for="overdraft">Povolené prečerpania</label><div class="input-affix"><input class="control state-input" id="overdraft" data-path="revolving.overdraftLimit" type="number" min="0" step="100"><span>€</span></div></div>
+              <div class="field"><label for="drawn">Aktuálne čerpané</label><div class="input-affix"><input class="control state-input" id="drawn" data-path="revolving.drawnAmount" type="number" min="0" step="100"><span>€</span></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="accordion card">
+          <button class="accordion-header" type="button" aria-expanded="false"><span class="section-number">6</span><strong>Náklady nového bývania</strong><span class="chevron">⌄</span></button>
+          <div class="accordion-content">
+            <div class="subsection-head"><div><h4>Mesačné náklady</h4><small class="muted">Každú orientačnú hodnotu môžete upraviť</small></div><button class="button secondary small" id="estimate-housing" type="button">Rýchly odhad</button></div>
+            <div class="input-grid" id="housing-cost-fields"></div>
+            <div class="info-box" style="margin-top:1rem">Odhad vychádza iba z typu a rozlohy nehnuteľnosti. Nie je garantovanou trhovou hodnotou.</div>
+          </div>
+        </section>
+
+        <section class="accordion card">
+          <button class="accordion-header" type="button" aria-expanded="false"><span class="section-number">7</span><strong>Jednorazové náklady</strong><span class="chevron">⌄</span></button>
+          <div class="accordion-content"><div class="input-grid" id="one-time-fields"></div></div>
+        </section>
+
+        <section class="accordion card">
+          <button class="accordion-header" type="button" aria-expanded="false"><span class="section-number">8</span><strong>Zmena úroku a mimoriadne splátky</strong><span class="chevron">⌄</span></button>
+          <div class="accordion-content">
+            <h4>Po skončení fixácie</h4>
+            <div class="input-grid">
+              <div class="field"><label for="refix-rate">Očakávaná sadzba</label><div class="input-affix"><input class="control state-input" id="refix-rate" data-path="refixation.expectedRate" type="number" min="0" max="30" step="0.01"><span>%</span></div></div>
+              <div class="field"><label for="refix-year">Rok zmeny sadzby</label><div class="input-affix"><input class="control state-input" id="refix-year" data-path="refixation.changeYear" type="number" min="1" max="30" step="1"><span>rok</span></div></div>
+            </div>
+            <h4 style="margin-top:1.2rem">Mimoriadne splátky</h4>
+            <div class="input-grid">
+              <div class="field"><label for="extra-lump">Jednorazová splátka</label><div class="input-affix"><input class="control state-input" id="extra-lump" data-path="extra.lumpSum" type="number" min="0" step="100"><span>€</span></div></div>
+              <div class="field"><label for="extra-monthly">Mesačne navyše</label><div class="input-affix"><input class="control state-input" id="extra-monthly" data-path="extra.monthlyExtra" type="number" min="0" step="10"><span>€</span></div></div>
+              <div class="field"><label for="extra-yearly">Ročne navyše</label><div class="input-affix"><input class="control state-input" id="extra-yearly" data-path="extra.annualExtra" type="number" min="0" step="100"><span>€</span></div></div>
+              <div class="field"><label for="extra-start">Začiatok od roku</label><input class="control state-input" id="extra-start" data-path="extra.startYear" type="number" min="1" max="30" step="1"></div>
+              <div class="field full"><span class="label">Cieľ mimoriadnych splátok</span><div class="segmented" id="extra-strategy"><button type="button" data-strategy="shorten">Skrátiť splatnosť</button><button type="button" data-strategy="reduce">Znížiť splátku</button></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" style="padding:1rem">
+          <div class="subsection-head"><div><h4>Dáta a report</h4><small class="muted">Prenosné exporty bez citlivých údajov v URL</small></div></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+            <button class="button secondary small" id="export-json" type="button">Export JSON</button>
+            <label class="button secondary small" for="import-json">Import JSON</label><input class="sr-only" id="import-json" type="file" accept="application/json,.json">
+            <button class="button secondary small" id="share-link" type="button">Kopírovať odkaz</button>
+            <button class="button secondary small" id="print-report" type="button">Tlačiť report</button>
+            <button class="button ghost small" id="clear-demo" type="button" style="grid-column:1/-1">Vymazať demo údaje</button>
+          </div>
+        </section>
+      </aside>
+
+      <div class="results-column">
+        <section class="results-section card" aria-labelledby="reg-title">
+          <div class="section-head"><div><p class="eyebrow">Regulačný pohľad</p><h3 id="reg-title">LTV, DTI a DSTI</h3></div><span class="badge" id="reg-overall">Orientačné posúdenie</span></div>
+          <div class="regulatory-grid">
+            <article class="reg-card" id="ltv-card"><div class="reg-card-head"><h4>LTV <span class="tooltip" tabindex="0" data-tooltip="Pomer hypotéky k bankou uznanej hodnote nehnuteľnosti.">?</span></h4><span class="badge" id="ltv-status">—</span></div><div class="reg-value value" id="ltv-value">—</div><div class="meter" id="ltv-meter"><span></span></div><div id="ltv-details"></div></article>
+            <article class="reg-card" id="dti-card"><div class="reg-card-head"><h4>DTI <span class="tooltip" tabindex="0" data-tooltip="Celkový regulačne uvažovaný dlh ako násobok ročného čistého príjmu.">?</span></h4><span class="badge" id="dti-status">—</span></div><div class="reg-value value" id="dti-value">—</div><div class="meter" id="dti-meter"><span></span></div><div id="dti-details"></div></article>
+            <article class="reg-card" id="dsti-card"><div class="reg-card-head"><h4>DSTI <span class="tooltip" tabindex="0" data-tooltip="Podiel všetkých posudzovaných splátok na príjme po odpočítaní životného minima.">?</span></h4><span class="badge" id="dsti-status">—</span></div><div class="reg-value value" id="dsti-value">—</div><div class="meter" id="dsti-meter"><span></span></div><div id="dsti-details"></div></article>
+          </div>
+          <div id="regulatory-warning" class="info-box warning hide" style="margin-top:1rem"></div>
+        </section>
+
+        <section class="results-section card">
+          <div class="section-head"><div><p class="eyebrow">Mesačný rozpočet</p><h3>Čo vám po kúpe zostane</h3></div><span class="badge" id="cashflow-status">—</span></div>
+          <div class="metrics-grid">
+            <article class="metric"><span class="label">Čisté príjmy</span><div class="metric-value value" id="income-total">—</div><small class="muted" id="accepted-income">— bankou uvažované</small></article>
+            <article class="metric"><span class="label">Bývanie celkom</span><div class="metric-value value" id="housing-total">—</div><small class="muted" id="housing-share">— z príjmu</small></article>
+            <article class="metric"><span class="label">Zostávajúca rezerva</span><div class="metric-value value" id="cashflow-reserve">—</div><small class="muted" id="cashflow-reserve-sub">— ročne</small></article>
+            <article class="metric"><span class="label">Aktuálne úspory</span><div class="metric-value value" id="savings-value">—</div><small class="muted" id="savings-months">— mesiacov výdavkov</small></article>
+            <article class="metric"><span class="label">Pravdepodobné bankové minimum</span><div class="metric-value value" id="income-bank-min">—</div><small class="muted">vyššie z DTI a DSTI</small></article>
+            <article class="metric"><span class="label">Komfortný príjem</span><div class="metric-value value" id="income-comfort">—</div><small class="muted">s priestorom na sporenie</small></article>
+          </div>
+          <div class="result-line"><span>Samotná hypotéka</span><strong id="budget-mortgage">—</strong></div>
+          <div class="result-line"><span>Prevádzka nehnuteľnosti</span><strong id="budget-operations">—</strong></div>
+          <div class="result-line"><span>Poistenia</span><strong id="budget-insurance">—</strong></div>
+          <div class="result-line"><span>Rezerva na opravy</span><strong id="budget-repairs">—</strong></div>
+          <div class="result-line"><span>Existujúce záväzky a životné náklady</span><strong id="budget-other">—</strong></div>
+          <div class="result-line"><span>Odporúčaná rezerva na 3 mesiace</span><strong id="reserve-target-3">—</strong></div>
+          <div class="result-line"><span>Odporúčaná rezerva na 6 mesiacov</span><strong id="reserve-target-6">—</strong></div>
+          <div class="result-line"><span>Odolná rezerva na 12 mesiacov</span><strong id="reserve-target-12">—</strong></div>
+          <div class="result-line"><span>Chýba do 6-mesačnej rezervy</span><strong id="reserve-gap-6">—</strong></div>
+        </section>
+
+        <section class="results-section card">
+          <div class="section-head"><div><p class="eyebrow">Orientačné hodnotenie aplikácie</p><h3>Finančné skóre</h3></div><span class="badge">Nie je bankovým ratingom</span></div>
+          <div class="score-layout"><div class="score-ring" id="score-ring"><div><strong id="score-number">—</strong><span class="muted">zo 100</span></div></div><div class="score-copy"><h4 id="score-label">—</h4><ul class="factor-list" id="score-factors"></ul></div></div>
+        </section>
+
+        <section class="results-section card">
+          <div class="section-head"><div><p class="eyebrow">Úver a hotovosť</p><h3>Čísla od prvej splátky po kúpu</h3></div><span class="badge">Detailný súhrn</span></div>
+          <div class="metrics-grid">
+            <article class="metric"><span class="label">Ročná suma splátok</span><div class="metric-value" id="loan-annual">—</div><small class="muted">12 anuitných splátok</small></article>
+            <article class="metric"><span class="label">Celkovo zaplatené</span><div class="metric-value" id="loan-total-paid">—</div><small class="muted" id="loan-interest-share">—</small></article>
+            <article class="metric"><span class="label">Úplné splatenie</span><div class="metric-value" id="loan-payoff">—</div><small class="muted">pri nezmenenej sadzbe</small></article>
+            <article class="metric"><span class="label">Prvá splátka · istina</span><div class="metric-value" id="loan-first-principal">—</div><small class="muted" id="loan-first-interest">— úrok</small></article>
+            <article class="metric"><span class="label">Posledná splátka</span><div class="metric-value" id="loan-final-payment">—</div><small class="muted">môže sa líšiť zaokrúhlením</small></article>
+            <article class="metric"><span class="label">Hotovosť vrátane rezervy</span><div class="metric-value" id="cash-needed">—</div><small class="muted">potrebná pred kúpou</small></article>
+          </div>
+          <div class="result-line"><span>Vlastná časť kúpnej ceny</span><strong id="cash-contribution">—</strong></div>
+          <div class="result-line"><span>Vedľajšie jednorazové náklady</span><strong id="cash-side-costs">—</strong></div>
+          <div class="result-line"><span>Úspory, ktoré po kúpe zostanú</span><strong id="cash-left">—</strong></div>
+        </section>
+
+        <section class="results-section card">
+          <div class="section-head"><div><p class="eyebrow">Vývoj v čase</p><h3>Hypotéka pod lupou</h3></div></div>
+          <div class="chart-grid">
+            <article class="chart-card"><h4>Vývoj zostatku hypotéky</h4><p class="tiny muted">Zostatok istiny na konci každého roka</p><div class="chart-wrap"><canvas id="balance-chart" role="img" aria-label="Čiarový graf vývoja zostatku hypotéky"></canvas><div class="chart-tooltip"></div></div><p class="sr-only" id="balance-chart-alt"></p></article>
+            <article class="chart-card"><h4>Istina verzus úroky</h4><p class="tiny muted">Celkové rozdelenie zaplatenej sumy</p><div class="chart-wrap"><canvas id="principal-chart" role="img" aria-label="Graf pomeru istiny a úrokov"></canvas><div class="chart-tooltip"></div></div><p class="sr-only" id="principal-chart-alt"></p></article>
+            <article class="chart-card"><h4>Mesačné náklady na bývanie</h4><p class="tiny muted">Hypotéka, prevádzka, poistenia a rezervy</p><div class="chart-wrap"><canvas id="cost-chart" role="img" aria-label="Graf mesačných nákladov na bývanie"></canvas><div class="chart-tooltip"></div></div><p class="sr-only" id="cost-chart-alt"></p></article>
+            <article class="chart-card"><h4>Istina a úrok v splátke</h4><p class="tiny muted">Ako sa mení zloženie anuitnej splátky</p><div class="chart-wrap"><canvas id="payment-chart" role="img" aria-label="Graf istiny a úroku v čase"></canvas><div class="chart-tooltip"></div></div><p class="sr-only" id="payment-chart-alt"></p></article>
+            <article class="chart-card"><h4>Základ verzus úrokový stres</h4><p class="tiny muted">Mesačná splátka pri vyššej sadzbe</p><div class="chart-wrap"><canvas id="stress-chart" role="img" aria-label="Porovnanie základnej a stresovej splátky"></canvas><div class="chart-tooltip"></div></div><p class="sr-only" id="stress-chart-alt"></p></article>
+            <article class="chart-card"><h4>Efekt mimoriadnych splátok</h4><p class="tiny muted">Porovnanie zostatku pôvodného a zrýchleného úveru</p><div class="chart-wrap"><canvas id="extra-chart" role="img" aria-label="Porovnanie úveru s mimoriadnymi splátkami a bez nich"></canvas><div class="chart-tooltip"></div></div><p class="sr-only" id="extra-chart-alt"></p></article>
+          </div>
+        </section>
+
+        <section class="results-section card">
+          <div class="section-head"><div><p class="eyebrow">Čo ak?</p><h3>Stresové scenáre</h3></div><span class="badge">Automatický prepočet</span></div>
+          <div class="stress-grid" id="stress-scenarios"></div>
+        </section>
+
+        <section class="results-section card">
+          <div class="section-head"><div><p class="eyebrow">Optimalizácia</p><h3>Fixácia a mimoriadne splátky</h3></div></div>
+          <div class="metrics-grid">
+            <article class="metric"><span class="label">Zostatok po fixácii</span><div class="metric-value" id="refix-balance">—</div><small class="muted" id="refix-year-label">—</small></article>
+            <article class="metric"><span class="label">Nová splátka po fixácii</span><div class="metric-value" id="refix-payment">—</div><small class="muted" id="refix-difference">—</small></article>
+            <article class="metric"><span class="label">Nové preplatenie</span><div class="metric-value" id="refix-interest">—</div><small class="muted">pri očakávanej sadzbe</small></article>
+            <article class="metric"><span class="label">Ušetrený čas</span><div class="metric-value" id="extra-time">—</div><small class="muted">mimoriadnymi splátkami</small></article>
+            <article class="metric"><span class="label">Ušetrené úroky</span><div class="metric-value" id="extra-interest">—</div><small class="muted">orientačný rozdiel</small></article>
+            <article class="metric"><span class="label">Nové splatenie</span><div class="metric-value" id="extra-payoff">—</div><small class="muted">od dnešného mesiaca</small></article>
+          </div>
+        </section>
+
+        <section class="results-section card">
+          <div class="section-head"><div><p class="eyebrow">Konkrétne kroky</p><h3>Odporúčania pre váš scenár</h3></div></div><div class="recommendations" id="recommendations"></div>
+        </section>
+
+        <section class="results-section card" id="scenario-section">
+          <div class="section-head"><div><p class="eyebrow">Vaše alternatívy</p><h3>Porovnanie scenárov</h3></div><span class="badge" id="scenario-count">0 uložených</span></div><div id="scenario-table-wrap" class="empty-state">Uložte prvý scenár a porovnajte alternatívy.</div>
+        </section>
+
+        <section class="results-section card">
+          <div class="section-head"><div><p class="eyebrow">Splátkový kalendár</p><h3>Amortizačná tabuľka</h3></div><div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="button secondary small" id="toggle-amortization" type="button">Zbaliť</button><button class="button secondary small" id="export-csv" type="button">Export CSV</button></div></div>
+          <div id="amortization-content"><div class="section-head"><div class="segmented" id="amortization-mode"><button type="button" data-view="yearly">Ročný súhrn</button><button type="button" data-view="monthly">Mesačný detail</button></div><div class="field"><label for="year-search">Vyhľadať rok</label><input class="control" id="year-search" type="number" min="1" max="30" placeholder="napr. 10"></div></div><div class="table-wrap"><table><thead><tr><th>Splátka / rok</th><th>Splátky</th><th>Istina</th><th>Úrok</th><th>Mimoriadne</th><th>Zostatok</th></tr></thead><tbody id="amortization-body"></tbody></table></div></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer card">
+    <p><strong>Dôležité upozornenie</strong></p>
+    <p>Výsledky sú informatívne a nepredstavujú ponuku, finančné poradenstvo ani garanciu schválenia úveru. Konkrétne podmienky, uznanie príjmov, hodnota nehnuteľnosti, úroková sadzba a možné výnimky závisia od rozhodnutia banky. Regulačné údaje je potrebné pravidelne aktualizovať.</p>
+    <p>Regulačný profil naposledy aktualizovaný: <span id="footer-update">1. júla 2026</span></p>
+  </footer>
+
+  <dialog class="modal" id="save-dialog"><form method="dialog"><div class="modal-head"><h3 style="margin:0">Uložiť scenár</h3><button class="icon-button" value="cancel" aria-label="Zavrieť">×</button></div><div class="modal-body"><div class="field"><label for="scenario-name">Názov scenára</label><input class="control" id="scenario-name" maxlength="60" placeholder="Napr. Väčší vlastný vklad" required></div></div><div class="modal-foot"><button class="button secondary" value="cancel">Zrušiť</button><button class="button" id="confirm-save" value="default">Uložiť</button></div></form></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

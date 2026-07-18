@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hypotéka 360 · Testy výpočtov</title>
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <style>
+    body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:3rem auto;padding:0 1rem;color:#172033;background:#f3f6fb}main{background:#fff;border:1px solid #dfe6f0;border-radius:16px;padding:1.5rem;box-shadow:0 10px 30px #25335214}h1{margin-top:0}.summary{font-weight:800;padding:.8rem 1rem;border-radius:10px}.pass{color:#08744c;background:#e7f7f0}.fail{color:#b52235;background:#fff0f1}li{margin:.55rem 0;padding:.6rem .8rem;border-radius:8px;background:#f7f9fc}code{font-weight:700}</style>
+  <script src="../js/config.js"></script>
+  <script src="../js/calculations.js"></script>
+</head>
+<body>
+  <main><h1>Testy výpočtového jadra</h1><p>Testy bežia bez knižníc priamo v prehliadači.</p><div id="summary" class="summary"></div><ol id="results"></ol></main>
+  <script>
+    (function () {
+      const C = window.Mortgage360.Calculations;
+      const results = [];
+      function test(name, fn) { try { fn(); results.push({name, pass:true}); } catch (error) { results.push({name, pass:false, error:error.message}); } }
+      function close(actual, expected, tolerance = .01) { if (!Number.isFinite(actual) || Math.abs(actual - expected) > tolerance) throw new Error(`očakávané ${expected}, získané ${actual}`); }
+      function equal(actual, expected) { if (actual !== expected) throw new Error(`očakávané ${expected}, získané ${actual}`); }
+      function throws(fn) { let didThrow = false; try { fn(); } catch (_) { didThrow = true; } if (!didThrow) throw new Error('funkcia mala vyhodiť chybu'); }
+
+      test('Anuitná splátka', () => close(C.calculateMonthlyPayment(200000, 3.89, 360), 942.19, .02));
+      test('Nulový úrok', () => close(C.calculateMonthlyPayment(120000, 0, 120), 1000));
+      test('LTV 80 %', () => { const r = C.calculateLTV(200000, 250000); close(r.value, 80); equal(r.status, 'safe'); });
+      test('DTI pre jedného žiadateľa', () => { const r = C.calculateDTI([{age:35,acceptedIncome:2000}], 30, 150000); close(r.value, 6.25); close(r.maxDebt, 192000); equal(r.passes, true); });
+      test('DTI pre dvoch žiadateľov s rozdielnym vekom', () => { const r = C.calculateDTI([{age:35,acceptedIncome:2000},{age:50,acceptedIncome:1000}], 30, 220000); close(r.maxDebt, 258000); close(r.weightedLimit, 258000 / 36000); });
+      test('Životné minimum pre 2 dospelých a 1 dieťa', () => close(C.calculateLivingMinimum(2,1), 635.98));
+      test('DSTI výpočet', () => { const r = C.calculateDSTI({acceptedIncome:3000,adults:2,children:1,existingPayments:100,revolvingLimits:1000,realPayment:900,stressedPayment:1050}); close(r.maximumAllPayments, (3000-635.98)*.6); close(r.totalAssessedPayments, 1180); equal(r.passes,true); });
+      test('Úrokový stres test +2 p. b. s limitom 6 %', () => { close(C.calculateStressInterestRate(3.89,3,false,false),5.89); close(C.calculateStressInterestRate(5.5,3,false,false),6); });
+      test('Dlhá fixácia používa +1 p. b.', () => close(C.calculateStressInterestRate(3.5,15,false,false),4.5));
+      test('Amortizačný plán končí nulovým zostatkom', () => { const r = C.generateAmortizationSchedule(100000,4,240); equal(r.rows.length,240); close(r.rows.at(-1).balance,0,.01); close(r.rows.reduce((s,x)=>s+x.principal,0),100000,.02); });
+      test('Mimoriadne splátky skrátia úver a znížia úrok', () => { const r = C.calculateExtraPaymentScenario(150000,4,360,{monthlyExtra:100,lumpSum:0,annualExtra:0,startYear:1,strategy:'shorten'}); if (!(r.monthsSaved > 0 && r.interestSaved > 0)) throw new Error('očakávaná úspora času aj úrokov'); });
+      test('Refixácia zachová kladný zostatok v polovici úveru', () => { const r = C.calculateRefixationScenario(200000,3.5,360,60,5); if (!(r.balance > 0 && r.newPayment > 0)) throw new Error('neplatný výsledok refixácie'); });
+      test('Neplatné vstupy sú odmietnuté', () => { throws(() => C.calculateMonthlyPayment(-1,3,120)); throws(() => C.calculateMonthlyPayment(1000,3,0)); throws(() => C.generateAmortizationSchedule(1000,-1,12)); });
+
+      const passed = results.filter(r => r.pass).length;
+      const summary = document.getElementById('summary'); summary.textContent = `${passed}/${results.length} testov úspešných`; summary.className = `summary ${passed === results.length ? 'pass' : 'fail'}`;
+      document.getElementById('results').innerHTML = results.map(r => `<li class="${r.pass?'pass':'fail'}"><code>${r.pass?'✓':'✗'} ${r.name}</code>${r.error?` — ${r.error}`:''}</li>`).join('');
+      document.title = `${passed === results.length ? 'PASS' : 'FAIL'} · ${document.title}`;
+      window.TEST_RESULTS = { passed, total: results.length, failures: results.filter(r => !r.pass) };
+    })();
+  </script>
+</body>
+</html>
