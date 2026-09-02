@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Personal Portfolio</title>
+  <meta name="description" content="Selected applied AI, computer vision, Gaussian Splatting, WebGL, Unity, and real-time 3D projects by Simon Tibensky.">
+  <link rel="canonical" href="https://simontibensky.com/projects.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Projects | Simon Tibensky">
+  <meta property="og:description" content="Selected applied AI, computer vision, Gaussian Splatting, and real-time 3D projects.">
+  <meta property="og:url" content="https://simontibensky.com/projects.html">
+  <meta property="og:image" content="https://simontibensky.com/images/Traktor.png">
+  <title>Projects | Simon Tibensky</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="script.js"></script>
 
@@ -15,7 +22,7 @@
   <nav class="navbar">
     <ul class="nav-links">
       <li><a href="index.html">Home</a></li>
-      <li><a href="projects.html">Projects</a></li>
+      <li><a href="projects.html" class="active" aria-current="page">Projects</a></li>
       <li><a href="contact.html">Contact</a></li>
     </ul>
     <div class="theme-toggle">
@@ -23,11 +30,15 @@
     </div>
   </nav>
   <!-- Featured Projects Section -->
-  <section class="featured-projects">
+  <section class="featured-projects projects-page">
+    <header class="page-header">
+      <h1>Projects</h1>
+      <p>Selected work across applied AI, computer vision, interactive experiences, and real-time 3D.</p>
+    </header>
     <div class="projects-container">
       <!-- Project Card 1 -->
       <div class="project-card">
-        <img src="images/Traktor.png" alt="Tradingview Telegram Alerts" class="project-image">
+        <img src="images/Traktor.png" alt="Interactive tractor simulator at Ekocentrum Čunovo" class="project-image">
         <h3>Tractor simulator</h3>
         <p>Project for Ekocentrum Čunovo is an interactive tractor simulator where visitors can drive and complete tasks, learning sustainable land management practices. It aims to promote environmentally friendly farming through hands-on experience.</p>
         <div class="tags">
@@ -41,7 +52,7 @@
       </div>
       <!-- Project Card 2 -->
       <div class="project-card">
-        <img src="images/Erste2.png" alt="NFTVue" class="project-image">
+        <img src="images/Erste2.png" alt="Virtual 3D tour of the Erste Digital office" class="project-image">
         <h3>Erste Digital</h3>
         <p>Virtual 3D tour of Erste Digital office using Gaussian Splatting, designed for new employees to explore and familiarize themselves with the workspace in an immersive VR-compatible environment.</p>
         <div class="tags">
@@ -57,7 +68,7 @@
       </div>
       <!-- Project Card 2.5 -->
       <div class="project-card">
-        <img src="images/Ski.gif" alt="NFTVue" class="project-image">
+        <img src="images/Ski.gif" alt="Giant slalom ski simulator at the Slovak Olympic and Sports Museum" class="project-image">
         <h3>Slovak Olympic and Sports Museum</h3>
         <h4>Giant Slalom Ski Simulator and Bike Sprint Simulator</h4>
         <p>Visitors can feel the thrill of skiing a giant slalom course and experience the adrenaline of a Tour de France finish in a bike sprint simulation.</p>
@@ -71,7 +82,7 @@
       </div>
       <!-- Project Card 3 -->
       <div class="project-card">
-        <img src="images/Erste1.png" alt="NFTVue" class="project-image">
+        <img src="images/Erste1.png" alt="Interactive WebGL onboarding application for Erste Digital" class="project-image">
         <h3>Erste Digital</h3>
         <p>WebGL application for newcomers where they can complete various tasks.</p>
         <div class="tags">
@@ -85,7 +96,7 @@
       </div>
       <!-- Project Card 4 -->
       <div class="project-card">
-        <img src="images/Pottery.png" alt="NFTVue" class="project-image">
+        <img src="images/Pottery.png" alt="Contactless virtual pottery experience controlled by hand movement" class="project-image">
         <h3>Virtual Pottery</h3>
         <p>A contactless experience that captures hand movements, allowing visitors to shape virtual clay and create their own unique pottery pieces.</p>
         <div class="tags">
@@ -98,7 +109,7 @@
       </div>
       <!-- Project Card 5 -->
       <div class="project-card">
-        <img src="images/1.png" alt="NFTVue" class="project-image">
+        <img src="images/1.png" alt="3D product visualization created for Benedictus" class="project-image">
         <h3>Benedictus</h3>
         <p>3D product visualization for the company Benedictus.</p>
         <div class="tags">
@@ -112,7 +123,7 @@
   </section>
   <footer class="footer">
     <div class="footer-left">
-      <p>&copy; 2024 simontibensky.com</p>
+      <p>&copy; <span class="current-year">2026</span> simontibensky.com</p>
     </div>
     <div class="footer-right">
         <div class="social-icons">

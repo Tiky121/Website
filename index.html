@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Simon Tibensky</title>
+  <meta name="description" content="Simon Tibensky is a PhD in Informatics specializing in applied AI, computer vision, Gaussian Splatting, and real-time 3D applications.">
+  <link rel="canonical" href="https://simontibensky.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Simon Tibensky | Applied AI & Real-Time 3D">
+  <meta property="og:description" content="PhD in Informatics specializing in applied AI, computer vision, Gaussian Splatting, and real-time 3D applications.">
+  <meta property="og:url" content="https://simontibensky.com/">
+  <meta property="og:image" content="https://simontibensky.com/images/me.png">
+  <title>Simon Tibensky | Applied AI &amp; Real-Time 3D</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="script.js"></script>
 
@@ -14,7 +21,7 @@
   <!-- Navigation Bar -->
   <nav class="navbar">
     <ul class="nav-links">
-      <li><a href="index.html">Home</a></li>
+      <li><a href="index.html" class="active" aria-current="page">Home</a></li>
       <li><a href="projects.html">Projects</a></li>
       <li><a href="contact.html">Contact</a></li>
     </ul>
@@ -28,8 +35,8 @@
     <div class="content-wrapper">
       <div class="intro-text">
         <h1>Simon Tibensky</h1>
-        <p>29-year-old software developer and 3D artist from Slovakia &#127480;&#127472; based in Bratislava</p>
-        <p>I love creating apps, designing 3D models, and solving complex problems.</p>
+        <p><span id="age">31</span>-year-old software developer and 3D artist from Slovakia &#127480;&#127472; based in Bratislava</p>
+        <p>PhD in Informatics specializing in applied AI, computer vision, Gaussian Splatting, and real-time 3D applications.</p>
         <div class="social-icons">
           <a href="https://www.linkedin.com/in/simon-tibensk%C3%BD-7459091b0/" target="_blank"><img src="icons/in.png" alt="LinkedIn"></a>
           <a href="https://github.com/Tiky121" target="_blank"><img src="icons/gh.png" alt="GitHub"></a>
@@ -37,46 +44,23 @@
         </div>
       </div>
       <div class="intro-image">
-        <img src="images/me.png" alt="Profile Photo" id="profileImage">
-        <iframe 
-          src="profile.html" 
-          title="Gaussian Splatting Profile" 
-          id="profileIframe">
-        </iframe>
-        <button id="switchButton">3D</button>
+        <img src="images/me.png" alt="Portrait of Simon Tibensky" id="profileImage">
       </div>
     </div>
   </main>
-  <script>
-    document.getElementById("switchButton").addEventListener("click", function() {
-      document.getElementById("profileImage").style.display = "none";
-      document.getElementById("profileIframe").style.display = "block";
-      this.style.display = "none"; // button zmizne po kliknutí
-    });
-  </script>
   <!-- Work and Education Section -->
   <section class="work-education">
     <div class="tabs-container">
       <div class="tabs">
-        <button class="tab-link active" onclick="openTab(event, 'work')">Work</button>
-        <button class="tab-link" onclick="openTab(event, 'education')">Education</button>
+        <button class="tab-link active" onclick="openTab(event, 'work')" aria-controls="work-content" aria-selected="true">Work</button>
+        <button class="tab-link" onclick="openTab(event, 'education')" aria-controls="education-content" aria-selected="false">Education</button>
+        <button class="tab-link" onclick="openTab(event, 'achievements')" aria-controls="achievements-content" aria-selected="false">Achievements</button>
       </div>
     </div>
 
-    <!-- Content for Work and Education -->
+    <!-- Content for Work, Education, and Achievements -->
     <div id="work-content" class="tab-content">
 
-        <div class="education-entry">
-            <a href="https://art4.sk/" target="_blank" class="education-logo">
-                <img src="icons/art4.png" alt="FEI STU Logo">
-            </a>
-            <div class="education-details">
-                <span>2020 - Present</span>
-                <h3>ART4</h3>
-                <p>Lead 3D designer, Programmer</p>
-            </div>
-        </div>
-        
         <div class="education-entry">
             <a href="https://www.stuba.sk/" target="_blank" class="education-logo">
                 <img src="icons/stu.png" alt="FEI STU Logo">
@@ -94,6 +78,17 @@
             </div>
         </div>
 
+        <div class="education-entry">
+            <a href="https://art4.sk/" target="_blank" class="education-logo">
+                <img src="icons/art4.png" alt="ART4 Logo">
+            </a>
+            <div class="education-details">
+                <span>2020 - 2025</span>
+                <h3>ART4</h3>
+                <p>Lead 3D Designer, Programmer</p>
+            </div>
+        </div>
+
     </div>
     
 
@@ -105,9 +100,9 @@
               <img src="icons/fei.png" alt="FEI STU Logo">
             </a>
             <div class="education-details">
-              <span>2021 - Present</span>
+              <span>2021 - 2026</span>
               <h3>Slovak University of Technology in Bratislava</h3>
-              <p>PhD, Informatics</p>
+              <p>PhD, Informatics (completed)</p>
             </div>
         </div>
 
@@ -125,10 +120,37 @@
         </div>
       
       </div>
+
+    <div id="achievements-content" class="tab-content" style="display: none;">
+      <div class="education-entry">
+        <a href="https://www.fei.stuba.sk/sk/verejnost-a-media/verejnost/aktuality/v-sutazi-ai-student-roka-2026-ziskal-3-miesto-nas-doktorand" target="_blank" rel="noopener noreferrer" class="education-logo">
+          <img src="icons/fei.png" alt="FEI STU Logo">
+        </a>
+        <div class="education-details">
+          <span>June 2026</span>
+          <h3>3rd Place — AI Student of the Year 2026</h3>
+          <p>Recognized by the Association of AI (ASAI) for contributing to the responsible and practical advancement of artificial intelligence in Slovakia.</p>
+          <a class="achievement-link" href="https://www.fei.stuba.sk/sk/verejnost-a-media/verejnost/aktuality/v-sutazi-ai-student-roka-2026-ziskal-3-miesto-nas-doktorand" target="_blank" rel="noopener noreferrer">Read the announcement ➔</a>
+        </div>
+      </div>
+
+      <div class="education-entry">
+        <a href="https://student-conference.eulist.university/2026/06/10/multi-agent-ai-systems-in-practice-designing-agents-building-skills-and-solving-real-tasks/" target="_blank" rel="noopener noreferrer" class="education-logo achievement-logo-wide">
+          <img src="icons/eulist.png" alt="EULiST European University Logo">
+        </a>
+        <div class="education-details">
+          <span>2026</span>
+          <h3>Workshop Presenter — EULiST Student Conference</h3>
+          <p><strong>Multi-Agent AI Systems in Practice: Designing Agents, Building Skills, and Solving Real Tasks</strong></p>
+          <p>Designed and delivered a practical workshop on multi-agent orchestration, custom agent skills, evaluation, debugging, and real-world AI workflows.</p>
+          <a class="achievement-link" href="https://student-conference.eulist.university/2026/06/10/multi-agent-ai-systems-in-practice-designing-agents-building-skills-and-solving-real-tasks/" target="_blank" rel="noopener noreferrer">View the workshop ➔</a>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- Featured Projects Section -->
-  <section class="featured-projects">
+  <section class="featured-projects" id="featured-projects">
     <div class="section-header">
       <h2>Featured Projects</h2>
       <a href="projects.html" class="view-more">view more ➔</a>
@@ -136,7 +158,7 @@
     <div class="projects-container">
       <!-- Project Card 1 -->
       <div class="project-card">
-        <img src="images/Traktor.png" alt="Tradingview Telegram Alerts" class="project-image">
+        <img src="images/Traktor.png" alt="Interactive tractor simulator at Ekocentrum Čunovo" class="project-image">
         <h3>Tractor simulator</h3>
         <p>Project for Ekocentrum Čunovo is an interactive tractor simulator where visitors can drive and complete tasks, learning sustainable land management practices. It aims to promote environmentally friendly farming through hands-on experience.</p>
         <div class="tags">
@@ -150,7 +172,7 @@
       </div>
       <!-- Project Card 2 -->
       <div class="project-card">
-        <img src="images/Erste2.png" alt="NFTVue" class="project-image">
+        <img src="images/Erste2.png" alt="Virtual 3D tour of the Erste Digital office" class="project-image">
         <h3>Erste Digital</h3>
         <p>Virtual 3D tour of Erste Digital office using Gaussian Splatting, designed for new employees to explore and familiarize themselves with the workspace in an immersive VR-compatible environment.</p>
         <div class="tags">
@@ -168,7 +190,7 @@
   </section>
   <footer class="footer">
     <div class="footer-left">
-      <p>&copy; 2024 simontibensky.com</p>
+      <p>&copy; <span class="current-year">2026</span> simontibensky.com</p>
     </div>
     <div class="footer-right">
       <div class="social-icons">

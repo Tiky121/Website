@@ -13,6 +13,28 @@ function updateThemeIcon() {
 
 // Load saved theme from localStorage if available
 document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll('.current-year').forEach((element) => {
+        element.textContent = new Date().getFullYear();
+    });
+
+    const ageElement = document.getElementById('age');
+    if (ageElement) {
+        const today = new Date();
+        const birthYear = 1995;
+        const birthMonth = 7; // August (months are zero-based)
+        const birthDay = 20;
+        let age = today.getFullYear() - birthYear;
+
+        if (
+            today.getMonth() < birthMonth ||
+            (today.getMonth() === birthMonth && today.getDate() < birthDay)
+        ) {
+            age--;
+        }
+
+        ageElement.textContent = age;
+    }
+
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
         body.classList.add(savedTheme);
@@ -30,15 +52,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Tab functionality
 function openTab(event, tabName) {
-    document.getElementById("work-content").style.display = "none";
-    document.getElementById("education-content").style.display = "none";
+    const tabContents = document.getElementsByClassName("tab-content");
+    for (let i = 0; i < tabContents.length; i++) {
+        tabContents[i].style.display = "none";
+    }
 
     const tabLinks = document.getElementsByClassName("tab-link");
     for (let i = 0; i < tabLinks.length; i++) {
         tabLinks[i].classList.remove("active");
+        tabLinks[i].setAttribute("aria-selected", "false");
     }
 
     document.getElementById(tabName + "-content").style.display = "block";
     event.currentTarget.classList.add("active");
+    event.currentTarget.setAttribute("aria-selected", "true");
 }
 

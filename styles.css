@@ -53,6 +53,11 @@ canvas {
   color: #000;
 }
 
+.nav-links a.active {
+  color: #111;
+  font-weight: 700;
+}
+
 .theme-toggle {
   display: flex;
   align-items: center;
@@ -129,35 +134,12 @@ canvas {
   height: 300px;
 }
 
-.intro-image img,
-.intro-image iframe {
+.intro-image img {
   width: 100%;
   height: 100%;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   display: block;
-}
-
-.intro-image iframe {
-  display: none; 
-}
-
-.intro-image button {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: rgba(0,0,0,0.6);
-  color: #fff;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.3s;
-}
-
-.intro-image button:hover {
-  background: rgba(0,0,0,0.8);
 }
 /* Work and Education Section */
 .work-education {
@@ -251,6 +233,10 @@ body.dark-mode .nav-links a {
   color: #ddd;
 }
 
+body.dark-mode .nav-links a.active {
+  color: #fff;
+}
+
 body.dark-mode .theme-toggle button {
   color: #f5f5f5;
 }
@@ -292,6 +278,26 @@ body.dark-mode .social-icons a img {
 .section-header h2 {
   font-size: 1.8rem;
   font-weight: bold;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-header h1 {
+  margin-bottom: 0.5rem;
+  font-size: 2.5rem;
+}
+
+.page-header p {
+  max-width: 650px;
+  color: #555;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+body.dark-mode .page-header p {
+  color: #bbb;
 }
 
 .view-more {
@@ -534,6 +540,23 @@ body.dark-mode .footer .social-icons a img {
   gap: 1rem;
 }
 
+.form-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.contact-form label {
+  color: #444;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+body.dark-mode .contact-form label {
+  color: #ddd;
+}
+
 .form-group input[type="text"],
 .form-group input[type="email"],
 .contact-form textarea {
@@ -659,8 +682,22 @@ body.dark-mode .back-link:hover {
   transform: scale(1.1);
 }
 
+.education-logo.achievement-logo-wide img {
+  width: 76px;
+  height: 48px;
+  padding: 4px;
+  border-radius: 8px;
+  background-color: #fff;
+  object-fit: contain;
+}
 .education-details {
   text-align: left;
+  min-width: 0;
+}
+
+.education-details h3,
+.education-details li {
+  overflow-wrap: anywhere;
 }
 
 .education-details h3 {
@@ -682,6 +719,19 @@ body.dark-mode .back-link:hover {
   margin-top: 0.5rem;
 }
 
+.achievement-link {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: #333;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.achievement-link:hover {
+  text-decoration: underline;
+}
+
 /* Dark Mode Adjustments */
 body.dark-mode .education-entry {
   border-bottom: 1px solid #444;
@@ -692,8 +742,104 @@ body.dark-mode .education-details span {
   color: #bbb;
 }
 
+body.dark-mode .achievement-link {
+  color: #f5f5f5;
+}
 body.dark-mode .education-logo img {
   filter: brightness(0) invert(1); /* Adjusts logo color for dark mode */
+}
+
+body.dark-mode .education-logo.achievement-logo-wide img {
+  filter: none;
+}
+
+@media (max-width: 700px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .navbar {
+    width: 100%;
+    padding: 0.75rem 1rem;
+  }
+
+  .nav-links a {
+    padding: 0.4rem 0.55rem;
+  }
+
+  .theme-toggle button {
+    margin-left: 0.25rem;
+  }
+
+  .intro {
+    width: 100%;
+    padding: 2rem 1rem;
+  }
+
+  .content-wrapper {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .intro-text h1 {
+    font-size: clamp(2.25rem, 12vw, 2.9rem);
+  }
+
+  .intro-image {
+    width: min(300px, 100%);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    align-self: center;
+  }
+
+  .work-education,
+  .featured-projects,
+  .contact-section {
+    width: 100%;
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  .education-entry {
+    gap: 0.75rem;
+  }
+
+  .education-logo img {
+    width: 42px;
+    height: 42px;
+  }
+
+  .education-logo.achievement-logo-wide img {
+    width: 68px;
+    height: 42px;
+  }
+
+  .tabs {
+    gap: 0.5rem;
+  }
+
+  .tab-link {
+    font-size: 0.9rem;
+  }
+
+  .form-group {
+    flex-direction: column;
+  }
+
+  .footer {
+    width: 100%;
+    padding: 1rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .footer {
+    flex-direction: column;
+    text-align: center;
+  }
 }
 
 
