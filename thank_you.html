@@ -3,43 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Thank You</title>
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="script.js"></script>
+  <title>Thank You | Simon Tibensky</title>
+  <meta name="robots" content="noindex">
   <link rel="icon" href="icons/logo.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    try { var t = localStorage.getItem('theme'); if (t === 'dark-mode') t = 'dark'; if (t === 'light-mode') t = 'light'; if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  </script>
+  <script defer src="script.js"></script>
 </head>
 <body>
-  <!-- Navigation Bar -->
-  <nav class="navbar">
-    <ul class="nav-links">
-      <li><a href="index.html">Home</a></li>
-      <li><a href="projects.html">Projects</a></li>
-      <li><a href="contact.html" class="active" aria-current="page">Contact</a></li>
-    </ul>
-    <div class="theme-toggle">
-        <button id="theme-button"></button>
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html"><span class="brand-first">Simon</span><span class="brand-last">Tibensky</span></a>
+    <div class="nav-end">
+      <button class="icon-btn" type="button" id="theme-toggle" aria-label="Toggle dark mode">
+        <svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+      </button>
     </div>
-  </nav>
-
-  <!-- Thank You Message Section -->
-  <section class="thank-you-section">
-    <h1>Thank You!</h1>
-    <p>Your message has been successfully sent. I'll get back to you as soon as possible.</p>
-    <a href="index.html" class="back-link">Return to Home</a>
-  </section>
-
-  <!-- Footer -->
-  <footer class="footer">
-    <div class="footer-left">
-        <p>&copy; <span class="current-year">2026</span> simontibensky.com</p>
-    </div>
-    <div class="footer-right">
-        <div class="social-icons">
-          <a href="https://www.linkedin.com/in/simon-tibensk%C3%BD-7459091b0/" target="_blank"><img src="icons/in.png" alt="LinkedIn"></a>
-          <a href="https://github.com/Tiky121" target="_blank"><img src="icons/gh.png" alt="GitHub"></a>
-          <a href="mailto:simontibensky2@gmail.com" target="_blank"><img src="icons/em.png" alt="Email"></a>
-        </div>
-    </div>
-  </footer>
+  </div>
+</header>
+<main class="page">
+  <div class="wrap">
+    <span class="kicker mono">Message sent</span>
+    <h1 class="h2">Thank you!</h1>
+    <p class="lead">Your message has been sent. I'll get back to you as soon as possible.</p>
+    <a class="btn btn-dark" href="index.html">← Back to home</a>
+  </div>
+</main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span><strong>Simon Tibensky</strong> · © <span class="current-year">2026</span> simontibensky.com</span>
+  </div>
+</footer>
 </body>
 </html>
