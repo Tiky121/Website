@@ -645,116 +645,125 @@
 
   /* ================= Portrait fitted from 2D Gaussians ================= */
   /*
-   * The photo is analysed coarse-to-fine: every cell of a 16 → 8 → 4 → 2 px grid becomes one anisotropic
-   * Gaussian (mean colour of the cell, oriented along the local edge by the structure tensor). Fine levels
-   * only keep cells with detail, like adding primitives where the residual is large. WebGL draws them as
-   * instanced splats: they fly in and grow level by level in grayscale, a colour front sweeps down the face,
-   * and the real photo cross-fades in at the end.
+   * A real 2D Gaussian fit of the photo, made offline by tools/fit_portrait.py: ~3,000 anisotropic
+   * Gaussians are initialised from a Sobel edge map (dense and small on edges, sparse and large in flat
+   * areas) and trained with Adam. images/web/me.splat.bin holds their parameters at log-spaced iterations
+   * together with the measured PSNR, and this replays that trajectory in WebGL:
+   *   1. the Sobel edge map appears,  2. Gaussians pop in at their initial edge-sampled positions,
+   *   3. training: parameters move through the snapshots (Catmull-Rom), the HUD shows iteration and PSNR,
+   *   4. the photo cross-fades in.
+   * Rendering follows the training model: colours of all Gaussians add up in a float buffer, then clamp.
    */
   function createSplat(box) {
+    const SPLAT_URL = 'images/web/me.splat.bin';
+    const T = { sobelIn: 0.5, pop0: 0.3, pop: 1.2, solid0: 1.25, solid: 0.5, train0: 1.8, train: 3.4, hold: 0.55 };
     const img = box.querySelector('img');
+    const sobel = document.createElement('canvas');
+    sobel.className = 'splat-sobel';
+    sobel.setAttribute('aria-hidden', 'true');
     const canvas = document.createElement('canvas');
     canvas.className = 'splat-canvas';
     canvas.setAttribute('aria-hidden', 'true');
     box.insertBefore(canvas, img.nextSibling);
+    box.insertBefore(sobel, canvas.nextSibling);
     const hud = make('splat-hud mono', box);
     hud.setAttribute('aria-hidden', 'true');
     const show = () => { box.classList.remove('splat-running'); box.classList.add('splat-done'); };
+    const fallback = { play: async () => show(), finish: show };
 
     let gl = null;
     try { gl = canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false }); } catch (e) { gl = null; }
-    if (!gl) return { play: async () => show(), finish: show };
+    if (!gl) return fallback;
 
-    const VS = `#version 300 es
-      in vec2 aCorner; in vec2 aPos; in vec2 aSig; in float aRot; in vec3 aCol; in float aAlpha; in float aDelay; in vec2 aFrom;
-      uniform vec2 uGrid; uniform float uTime;
-      out vec2 vLocal; out vec3 vCol; out float vA; out float vY;
-      float back(float t) { float c1 = 1.70158, c3 = c1 + 1.0; return 1.0 + c3 * pow(t - 1.0, 3.0) + c1 * pow(t - 1.0, 2.0); }
+    const SPLAT_VS = `#version 300 es
+      in vec2 aCorner; in vec2 aPos; in vec2 aLogS; in float aRot; in vec3 aCol; in float aGrow;
+      uniform vec2 uGrid;
+      out vec2 vLocal; out vec3 vCol;
       void main() {
-        float p = clamp((uTime - aDelay) / 0.6, 0.0, 1.0);
-        float grow = p > 0.0 ? back(p) : 0.0;
-        float fly = 1.0 - pow(1.0 - p, 3.0);
+        vec2 s = clamp(exp(aLogS), 0.35, 4.5) * aGrow;
         vec2 local = aCorner * 3.0;
-        vec2 q = local * aSig * grow;
-        float c = cos(aRot), s = sin(aRot);
-        q = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
-        vec2 w = aPos + aFrom * (1.0 - fly) + q;
-        vY = w.y / uGrid.y;
+        vec2 q = local * s;
+        float c = cos(aRot), sn = sin(aRot);
+        vec2 w = aPos + vec2(c * q.x - sn * q.y, sn * q.x + c * q.y);
         gl_Position = vec4(w.x / uGrid.x * 2.0 - 1.0, 1.0 - w.y / uGrid.y * 2.0, 0.0, 1.0);
-        vLocal = local; vCol = aCol; vA = aAlpha * min(1.0, p * 2.5);
+        vLocal = local; vCol = aCol;
       }`;
-    const FS = `#version 300 es
-      precision mediump float;
-      in vec2 vLocal; in vec3 vCol; in float vA; in float vY;
+    const SPLAT_FS = `#version 300 es
+      precision highp float;
+      in vec2 vLocal; in vec3 vCol;
       out vec4 o;
       void main() {
-        float a = exp(-0.5 * dot(vLocal, vLocal)) * vA;
-        if (a < 0.004) discard;
-        o = vec4(vCol * a, a);
+        float w = exp(-0.5 * dot(vLocal, vLocal));
+        if (w < 0.002) discard;
+        o = vec4(vCol * w, w);
       }`;
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const prog = gl.createProgram();
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return { play: async () => show(), finish: show };
+    const COMP_VS = `#version 300 es
+      void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+    const COMP_FS = `#version 300 es
+      precision highp float;
+      uniform sampler2D uTex; uniform float uSolid; uniform float uGain;
+      out vec4 o;
+      void main() {
+        vec4 t = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0);
+        // While Gaussians pop in: each shows its own colour (weighted mean, works on light and dark pages).
+        // Then the true additive render of the model takes over.
+        vec3 mean = clamp(t.rgb / max(t.a, 1e-4) * uGain, 0.0, 1.0);
+        vec3 rgb = mix(mean, clamp(t.rgb, 0.0, 1.0), uSolid);
+        float a = mix(clamp(t.a * 1.6, 0.0, 1.0), 1.0, uSolid);
+        o = vec4(rgb * a, a);
+      }`;
+    const compile = (vs, fs) => {
+      const p = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s);
+      }
+      gl.linkProgram(p);
+      return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
+    };
+    const splatProg = compile(SPLAT_VS, SPLAT_FS);
+    const compProg = compile(COMP_VS, COMP_FS);
+    if (!splatProg || !compProg) return fallback;
+    // Float accumulation buffer (additive model); without it, splats are added straight onto the canvas.
+    const floatOK = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
 
-    let data = null;       // analysed Gaussians
-    let vao = null;
-    let running = false;
-    let token = 0;
+    const fetched = fetch(SPLAT_URL).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+    let gain = 1, data = null, vao = null, inst = null, live = null, fbo = null, tex = null, fboSize = '';
+    let running = false, token = 0;
 
-    async function analyse() {
-      if (!img.complete || !img.naturalWidth) await new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); });
-      if (!img.naturalWidth) return null;
-      const aspect = (box.clientWidth / box.clientHeight) || 0.8;
-      const W = 128, H = Math.round(W / aspect);
-      const c = document.createElement('canvas'); c.width = W; c.height = H;
-      const x2 = c.getContext('2d', { willReadFrequently: true });
-      const iw = img.naturalWidth, ih = img.naturalHeight;
-      const sw = Math.min(iw, ih * aspect), shh = Math.min(ih, iw / aspect);
-      x2.drawImage(img, (iw - sw) * 0.5, (ih - shh) * 0.2, sw, shh, 0, 0, W, H);   // same crop as object-position 50% 20%
-      let px;
-      try { px = x2.getImageData(0, 0, W, H).data; } catch (e) { return null; }
-      const L = new Float32Array(W * H);
-      for (let i = 0; i < W * H; i++) L[i] = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) / 255;
-      const levels = [{ s: 16, t: -1, k: 0.8, a: 1 }, { s: 8, t: -1, k: 0.62, a: 0.96 }, { s: 4, t: 0.014, k: 0.55, a: 0.94 }, { s: 2, t: 0.026, k: 0.55, a: 0.92 }];
-      const g = [];
-      levels.forEach((lv, li) => {
-        for (let cy = 0; cy < H; cy += lv.s) for (let cx = 0; cx < W; cx += lv.s) {
-          let n = 0, r = 0, gg = 0, b = 0, m = 0, m2 = 0, jxx = 0, jyy = 0, jxy = 0;
-          for (let y = cy; y < Math.min(H, cy + lv.s); y++) for (let x = cx; x < Math.min(W, cx + lv.s); x++) {
-            const i = y * W + x;
-            r += px[i * 4]; gg += px[i * 4 + 1]; b += px[i * 4 + 2];
-            const l = L[i]; m += l; m2 += l * l; n++;
-            const gx = L[y * W + Math.min(W - 1, x + 1)] - L[y * W + Math.max(0, x - 1)];
-            const gy = L[Math.min(H - 1, y + 1) * W + x] - L[Math.max(0, y - 1) * W + x];
-            jxx += gx * gx; jyy += gy * gy; jxy += gx * gy;
-          }
-          m /= n;
-          const std = Math.sqrt(Math.max(0, m2 / n - m * m));
-          if (std < lv.t) continue;
-          const tr = jxx + jyy;
-          const coh = tr > 1e-6 ? Math.min(1, Math.sqrt((jxx - jyy) ** 2 + 4 * jxy * jxy) / tr) : 0;
-          const rot = 0.5 * Math.atan2(2 * jxy, jxx - jyy) + Math.PI / 2;   // along the edge
-          const base = lv.s * lv.k;
-          const ang = Math.random() * Math.PI * 2, dist = (10 + Math.random() * 34) * (1 - li * 0.18);
-          g.push({
-            x: cx + lv.s * (0.5 + (Math.random() - 0.5) * 0.3), y: cy + lv.s * (0.5 + (Math.random() - 0.5) * 0.3),
-            sx: base * (1 + 0.9 * coh), sy: base * (1 - 0.45 * coh), rot,
-            r: r / n / 255, g: gg / n / 255, b: b / n / 255, a: lv.a,
-            delay: li * 0.42 + Math.random() * 0.5 + (cy / H) * 0.25,
-            fx: Math.cos(ang) * dist, fy: Math.sin(ang) * dist,
-          });
+    const half = (h) => {
+      const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023;
+      if (e === 0) return s * Math.pow(2, -14) * (f / 1024);
+      if (e === 31) return f ? NaN : s * Infinity;
+      return s * Math.pow(2, e - 15) * (1 + f / 1024);
+    };
+
+    function parse(buf) {
+      const dv = new DataView(buf);
+      if (String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)) !== 'G2DS') return null;
+      let o = 5;
+      const W = dv.getUint16(o, true), H = dv.getUint16(o + 2, true), N = dv.getUint32(o + 4, true), S = dv.getUint8(o + 8), cmax = dv.getFloat32(o + 9, true);
+      o += 13;
+      const iters = [], psnr = [];
+      for (let s = 0; s < S; s++) { iters.push(dv.getUint16(o, true)); psnr.push(dv.getFloat32(o + 2, true)); o += 6; }
+      const snaps = [];
+      for (let s = 0; s < S; s++) {
+        const p = new Float32Array(N * 8);
+        for (let i = 0; i < N; i++) {
+          p[i * 8] = dv.getUint16(o + i * 2, true) / 65535 * W;
+          p[i * 8 + 1] = dv.getUint16(o + N * 2 + i * 2, true) / 65535 * H;
+          p[i * 8 + 2] = half(dv.getUint16(o + N * 4 + i * 2, true));
+          p[i * 8 + 3] = half(dv.getUint16(o + N * 6 + i * 2, true));
+          p[i * 8 + 4] = half(dv.getUint16(o + N * 8 + i * 2, true));
+          for (let c = 0; c < 3; c++) p[i * 8 + 5 + c] = dv.getUint8(o + N * 10 + c * N + i) / 255 * cmax;
         }
-      });
-      g.sort((p, q) => p.delay - q.delay < 0 ? -1 : 1);
-      // Draw order: coarse first (keeps detail on top), start times stay random within a level.
-      const order = g.slice().sort((p, q) => q.sx * q.sy - p.sx * p.sy);
-      const buf = new Float32Array(order.length * 12);
-      order.forEach((p, i) => buf.set([p.x, p.y, p.sx, p.sy, p.rot, p.r, p.g, p.b, p.a, p.delay, p.fx, p.fy], i * 12));
-      const end = Math.max(...g.map((p) => p.delay)) + 0.6;
-      return { W, H, buf, count: order.length, delays: g.map((p) => p.delay), end };
+        snaps.push(p);
+        o += N * 13;
+      }
+      // Pop-in order: small (edge) Gaussians first, as the Sobel map sampled them densest.
+      const area = Array.from({ length: N }, (_, i) => [i, snaps[0][i * 8 + 2] + snaps[0][i * 8 + 3]]).sort((a, b) => a[1] - b[1]);
+      const delay = new Float32Array(N);
+      area.forEach(([i], rank) => { delay[i] = T.pop0 + (rank / N) * T.pop * 0.75 + Math.random() * T.pop * 0.12; });
+      return { W, H, N, S, iters, psnr, snaps, delay };
     }
 
     function setup() {
@@ -763,67 +772,178 @@
       const quad = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, quad);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      const loc = (n) => gl.getAttribLocation(prog, n);
+      const loc = (n) => gl.getAttribLocation(splatProg, n);
       gl.enableVertexAttribArray(loc('aCorner'));
       gl.vertexAttribPointer(loc('aCorner'), 2, gl.FLOAT, false, 0, 0);
-      const inst = gl.createBuffer();
+      live = new Float32Array(data.N * 9);
+      inst = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, inst);
-      gl.bufferData(gl.ARRAY_BUFFER, data.buf, gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, live.byteLength, gl.DYNAMIC_DRAW);
       let off = 0;
-      for (const [name, size] of [['aPos', 2], ['aSig', 2], ['aRot', 1], ['aCol', 3], ['aAlpha', 1], ['aDelay', 1], ['aFrom', 2]]) {
+      for (const [name, size] of [['aPos', 2], ['aLogS', 2], ['aRot', 1], ['aCol', 3], ['aGrow', 1]]) {
         const l = loc(name);
         gl.enableVertexAttribArray(l);
-        gl.vertexAttribPointer(l, size, gl.FLOAT, false, 48, off * 4);
+        gl.vertexAttribPointer(l, size, gl.FLOAT, false, 36, off * 4);
         gl.vertexAttribDivisor(l, 1);
         off += size;
       }
+      gl.bindVertexArray(null);
+    }
+
+    function drawSobel() {
+      const { W, H } = data;
+      sobel.width = W; sobel.height = H;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x2 = c.getContext('2d', { willReadFrequently: true });
+      const iw = img.naturalWidth, ih = img.naturalHeight, aspect = W / H;
+      const sw = Math.min(iw, ih * aspect), sh = Math.min(ih, iw / aspect);
+      x2.drawImage(img, (iw - sw) * 0.5, (ih - sh) * 0.2, sw, sh, 0, 0, W, H);
+      let px;
+      try { px = x2.getImageData(0, 0, W, H).data; } catch (e) { return; }
+      const L = new Float32Array(W * H);
+      let sum = 0, sum0 = 0;
+      for (let i = 0; i < W * H; i++) { L[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]; sum += L[i] / 255; }
+      // Trained colours are scaled down because Gaussians overlap; undo that for the pop-in view.
+      const s0 = data.snaps[0];
+      for (let i = 0; i < data.N; i++) sum0 += 0.299 * s0[i * 8 + 5] + 0.587 * s0[i * 8 + 6] + 0.114 * s0[i * 8 + 7];
+      gain = clamp((sum / (W * H)) / Math.max(1e-4, sum0 / data.N), 1, 6);
+      const at = (x, y) => L[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+      const mag = new Float32Array(W * H);
+      let max = 1;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const gx = at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1);
+        const gy = at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1);
+        const m = Math.hypot(gx, gy); mag[y * W + x] = m; if (m > max) max = m;
+      }
+      const v = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      const hex = /^#?([0-9a-f]{6})$/i.exec(v);
+      const n = hex ? parseInt(hex[1], 16) : 0x8b7bff;
+      const out = new ImageData(W, H);
+      for (let i = 0; i < W * H; i++) {
+        const a = Math.min(1, Math.pow(mag[i] / (max * 0.45), 0.8));
+        out.data[i * 4] = (n >> 16) & 255; out.data[i * 4 + 1] = (n >> 8) & 255; out.data[i * 4 + 2] = n & 255;
+        out.data[i * 4 + 3] = Math.round(a * 255);
+      }
+      sobel.getContext('2d').putImageData(out, 0, 0);
+    }
+
+    function resize() {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(box.clientWidth * dpr)), h = Math.max(1, Math.round(box.clientHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      const key = `${w}x${h}`;
+      if (floatOK && fboSize !== key) {
+        if (tex) gl.deleteTexture(tex);
+        if (fbo) gl.deleteFramebuffer(fbo);
+        tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteFramebuffer(fbo); fbo = null; }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        fboSize = key;
+      }
+      return [w, h];
+    }
+
+    const cr = (p0, p1, p2, p3, f) => {
+      const f2 = f * f, f3 = f2 * f;
+      return 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 + (3 * p1 - p0 - 3 * p2 + p3) * f3);
+    };
+    const back = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+
+    /** Fills the instance buffer for time t; returns HUD info. */
+    function frame(t) {
+      const { N, S, snaps, delay } = data;
+      const u = clamp((t - T.train0) / T.train, 0, 1) * (S - 1);
+      const k = Math.min(S - 2, Math.floor(u)), f = u - k;
+      const a0 = snaps[Math.max(0, k - 1)], a1 = snaps[k], a2 = snaps[k + 1], a3 = snaps[Math.min(S - 1, k + 2)];
+      for (let i = 0; i < N; i++) {
+        const b = i * 8, d = i * 9;
+        for (let j = 0; j < 8; j++) live[d + j] = cr(a0[b + j], a1[b + j], a2[b + j], a3[b + j], f);
+        if (live[d + 5] < 0) live[d + 5] = 0; if (live[d + 6] < 0) live[d + 6] = 0; if (live[d + 7] < 0) live[d + 7] = 0;
+        const p = clamp((t - delay[i]) / 0.45, 0, 1);
+        live[d + 8] = p > 0 ? back(p) : 0;
+      }
+      const lg = (n) => Math.log(n + 1);
+      const iter = Math.round(Math.exp(lg(data.iters[k]) + (lg(data.iters[k + 1]) - lg(data.iters[k])) * f) - 1);
+      const psnr = data.psnr[k] + (data.psnr[k + 1] - data.psnr[k]) * f;
+      return { iter, psnr, training: t >= T.train0 };
     }
 
     function draw(t) {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      const w = Math.round(box.clientWidth * dpr), h = Math.round(box.clientHeight * dpr);
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      const info = frame(t);
+      const [w, h] = resize();
+      gl.bindBuffer(gl.ARRAY_BUFFER, inst);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, live);
+      const solid = clamp((t - T.solid0) / T.solid, 0, 1);
+      // 1) all Gaussians, additively
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.viewport(0, 0, w, h);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.useProgram(prog);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(splatProg);
+      gl.uniform2f(gl.getUniformLocation(splatProg, 'uGrid'), data.W, data.H);
       gl.bindVertexArray(vao);
-      gl.uniform2f(gl.getUniformLocation(prog, 'uGrid'), data.W, data.H);
-      gl.uniform1f(gl.getUniformLocation(prog, 'uTime'), t);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.count);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.N);
+      gl.bindVertexArray(null);
+      // 2) clamp and show (only with the float buffer)
+      if (fbo) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.disable(gl.BLEND);
+        gl.useProgram(compProg);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.uniform1i(gl.getUniformLocation(compProg, 'uTex'), 0);
+        gl.uniform1f(gl.getUniformLocation(compProg, 'uSolid'), solid);
+        gl.uniform1f(gl.getUniformLocation(compProg, 'uGain'), gain);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      sobel.style.opacity = String(Math.min(clamp(t / T.sobelIn, 0, 1) * 0.95, 1 - clamp((t - T.solid0) / T.solid, 0, 1)));
+      return info;
     }
 
     const fmt = (n) => n.toLocaleString('en-US');
-    function countAt(t) {
-      let lo = 0, hi = data.delays.length;
-      while (lo < hi) { const mid = (lo + hi) >> 1; if (data.delays[mid] <= t) lo = mid + 1; else hi = mid; }
-      return lo;
-    }
 
     /** Plays the fit; onFrame(t, total) lets the caller move an agent along. Resolves when the photo is in. */
     async function play(onFrame) {
       if (running) return;
-      if (!data) { data = await analyse(); if (data) setup(); }
-      if (!data || skipped && !root.classList.contains('vb-done')) { show(); return; }
+      if (!data) {
+        const buf = await fetched;
+        if (buf) { try { data = parse(buf); } catch (e) { data = null; } }
+        if (!data) { show(); return; }
+        if (!img.complete || !img.naturalWidth) await new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); });
+        setup();
+        drawSobel();
+      }
+      if (skipped && !root.classList.contains('vb-done')) { show(); return; }
       running = true;
       const my = ++token;
       box.classList.remove('splat-done');
       box.classList.add('splat-running');
-      const total = data.end + 0.7;   // hold the finished fit briefly, then the photo fades in
+      const total = T.train0 + T.train + T.hold;
       const t0 = performance.now();
       await new Promise((res) => {
         const step = (now) => {
           if (my !== token) return res();
-          const t = (now - t0) / 1000;
-          draw(t);
-          const n = countAt(t);
-          hud.innerHTML = t >= data.end
-            ? `<span>2D Gaussian fit · <b>${fmt(data.count)}</b> splats</span><span>done</span>`
-            : `<span>2D Gaussian fit · <b>${fmt(n)}</b> splats</span><span>level ${Math.min(4, 1 + Math.floor(t / 0.42))} / 4 · fitting…</span>`;
-          if (onFrame) onFrame(Math.min(t, total), total);
-          if (t >= total || skipped && !root.classList.contains('vb-done')) return res();
+          const t = Math.min((now - t0) / 1000, total);
+          const info = draw(t);
+          const last = data.S - 1;
+          if (t >= T.train0 + T.train) {
+            hud.innerHTML = `<span><b>${fmt(data.N)}</b> Gaussians · PSNR <b>${data.psnr[last].toFixed(1)}</b> dB</span><span>fit done · ${fmt(data.iters[last])} iters</span>`;
+          } else if (info.training) {
+            hud.innerHTML = `<span>Adam · iter <b>${fmt(info.iter)}</b> / ${fmt(data.iters[last])}</span><span>PSNR <b>${info.psnr.toFixed(1)}</b> dB</span>`;
+          } else {
+            hud.innerHTML = `<span>Sobel init · <b>${fmt(data.N)}</b> Gaussians</span><span>sampling edges… PSNR ${data.psnr[0].toFixed(1)} dB</span>`;
+          }
+          if (onFrame) onFrame(t, total);
+          if (t >= total || (skipped && !root.classList.contains('vb-done'))) return res();
           requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
@@ -833,7 +953,6 @@
 
     function finish() { token++; running = false; show(); }
 
-    // Replay button (after the first fit).
     const replay = document.createElement('button');
     replay.type = 'button';
     replay.className = 'splat-replay';
