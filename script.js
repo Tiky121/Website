@@ -468,7 +468,7 @@
     end(a, el);
   }
 
-  const TEXT_PARTS = 'h3, p, .num, .badge, .chip, .row-period, .tags, .link, .portrait-cap span, .grant-status, .grant-period, .grant-code, .pub-year, .pub-venue';
+  const TEXT_PARTS = 'h3, p, .num, .badge, .chip, .row-period, .tags, .link, .portrait-cap span, .grant-status, .grant-period, .grant-code, .pub-year, .pub-venue, .pub-fig figcaption';
   const textParts = (el) => Array.from(el.querySelectorAll(TEXT_PARTS)).filter((t) => t.textContent.trim() && !t.querySelector(TEXT_PARTS));
 
   /** Text is "typed" line by line; the agent follows it as a text cursor. */
@@ -493,7 +493,7 @@
   }
 
   /* ---------- Wireframe of a block ---------- */
-  const MEDIA = '.card-media, .portrait-media, .logo-tile';
+  const MEDIA = '.card-media, .portrait-media, .row-icon, .pub-media';
   // Text parts of a block; a small element without nested texts (link, button) is its own text.
   const partsOf = (el) => { const t = textParts(el); return t.length || el.querySelector(MEDIA) || !el.textContent.trim() ? t : [el]; };
   const CROSS = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0L100 100M100 0L0 100" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" fill="none"/></svg>';
@@ -516,7 +516,7 @@
     };
     box.parts = new Map();
     const media = el.querySelector(MEDIA);
-    if (media) box.parts.set(media, [pct(media.getBoundingClientRect(), media.classList.contains('logo-tile') ? 'logo' : 'photo')]);
+    if (media) box.parts.set(media, [pct(media.getBoundingClientRect(), media.classList.contains('row-icon') ? 'logo' : 'photo')]);
     for (const t of partsOf(el)) {
       const range = document.createRange(); range.selectNodeContents(t);
       const lines = Array.from(range.getClientRects()).filter((q) => q.width > 2);
