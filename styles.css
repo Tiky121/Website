@@ -11,6 +11,7 @@
   --accent: #5B45FF;
   --accent-soft: rgba(91, 69, 255, .14);
   --guide: #FF3B30;
+  --row-pad: clamp(14px, 2.6vw, 32px);   /* inset of list rows from the page lines, same on both sides */
   --ph: #D9DDE4;
   --mock-bar: #DDE1E8;
   --mock-media: #E7EAF0;
@@ -157,7 +158,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
 
 /* Experience: period + type | title, organisation, text | logo */
 .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 52px; gap: 16px 32px; align-items: start; padding: 28px 0; border-bottom: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 52px; gap: 16px 32px; align-items: start; padding: 28px var(--row-pad); border-bottom: 1px solid var(--line); }
 .row-side { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 3px; }
 .row-period { font-size: 12.5px; color: var(--ink-2); }
 .chip { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
@@ -181,7 +182,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
 
 /* Research projects (grants) */
 .grants { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.grant { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 230px); gap: 12px 32px; align-items: start; padding: 28px 0; border-bottom: 1px solid var(--line); }
+.grant { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 230px); gap: 12px 32px; align-items: start; padding: 28px var(--row-pad); border-bottom: 1px solid var(--line); }
 .grant-side { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .grant-status { display: inline-flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .grant-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
@@ -192,7 +193,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
 
 /* Publications */
 .pubs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.pub { display: grid; grid-template-columns: 170px minmax(0, 1fr) 300px; gap: 12px 40px; align-items: start; padding: 28px 0; border-bottom: 1px solid var(--line); }
+.pub { display: grid; grid-template-columns: 150px minmax(0, 1fr) 300px; gap: 12px 40px; align-items: start; padding: 28px var(--row-pad); border-bottom: 1px solid var(--line); }
 .pub-side { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 3px; }
 .pub-year { font-size: 13px; color: var(--ink-2); }
 .pub-venue { padding: 3px 8px; border-radius: 5px; font-size: 11.5px; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
@@ -216,7 +217,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
 .pub-media.is-diagram img { inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
 .pub-media.is-diagram::after { content: none; }
 @media (max-width: 1080px) {
-  .pub { grid-template-columns: 170px minmax(0, 1fr); }
+  .pub { grid-template-columns: 150px minmax(0, 1fr); }
   .pub-fig { grid-column: 2; max-width: 440px; margin-top: 4px; }
 }
 @media (max-width: 860px) {
@@ -229,7 +230,7 @@ main, .footer, .nav { position: relative; z-index: 1; }
 .row-body p { margin: 0; max-width: 680px; color: var(--muted); font-size: 15px; }
 .row-body .row-org { color: var(--ink-2); font-size: 14.5px; font-weight: 500; }
 /* One line-icon per entry type: research, award/talk, education, 3D work. */
-.row-icon { --tint: var(--accent); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; justify-self: end; color: var(--tint); background: color-mix(in srgb, var(--tint) 9%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 24%, transparent); transition: transform .25s var(--ease), box-shadow .25s, background .25s; }
+.row-icon { --tint: var(--accent); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; justify-self: end; align-self: center; color: var(--tint); background: color-mix(in srgb, var(--tint) 9%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 24%, transparent); transition: transform .25s var(--ease), box-shadow .25s, background .25s; }
 .row-icon svg { width: 24px; height: 24px; }
 .row-icon:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--tint) 15%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 40%, transparent), 0 12px 26px -18px var(--tint); }
 .row-icon.is-award, .row-icon.is-talk { --tint: var(--award); }
