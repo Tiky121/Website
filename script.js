@@ -271,6 +271,7 @@
 
   /* ---------- Task queue ---------- */
   const items = Array.from(document.querySelectorAll('[data-build]'));
+  document.querySelectorAll('[data-splat]').forEach((m) => { m.splat = createSplat(m); });
 
   // Groups of identical blocks (pillars, rows, cards, menu links…): the first agent draws a wireframe
   // and fills it, the others copy the empty wireframe into place and fill in their own content.
@@ -327,7 +328,7 @@
 
   /** Builds an element instantly (clears every partial reveal inside it). */
   function finishNow(el) {
-    el.querySelectorAll(MEDIA).forEach((m) => { m.style.clipPath = ''; });
+    el.querySelectorAll(MEDIA).forEach((m) => { m.style.clipPath = ''; if (m.splat) m.splat.finish(); });
     textParts(el).forEach((t) => { t.style.clipPath = ''; });
     finish(el);
   }
@@ -467,7 +468,7 @@
     end(a, el);
   }
 
-  const TEXT_PARTS = 'h3, p, .num, .badge, .chip, .row-period, .tags, .link, .portrait-cap span';
+  const TEXT_PARTS = 'h3, p, .num, .badge, .chip, .row-period, .tags, .link, .portrait-cap span, .grant-status, .grant-period, .grant-code, .pub-year, .pub-venue';
   const textParts = (el) => Array.from(el.querySelectorAll(TEXT_PARTS)).filter((t) => t.textContent.trim() && !t.querySelector(TEXT_PARTS));
 
   /** Text is "typed" line by line; the agent follows it as a text cursor. */
@@ -530,12 +531,22 @@
   async function fill(a, el, mock, k) {
     const media = el.querySelector(MEDIA);
     const texts = partsOf(el);
-    if (media) media.style.clipPath = 'inset(0 0 100% 0)';
+    const splat = media && media.splat;
+    if (media && !splat) media.style.clipPath = 'inset(0 0 100% 0)';
     texts.forEach((t) => { t.style.clipPath = 'inset(0 100% 0 0)'; });
     el.classList.add('is-typing');   // the block is visible, its parts still hidden
     const drop = (part) => (mock.parts.get(part) || []).forEach((b) => b.classList.add('out'));
 
-    if (media) {
+    if (splat) {
+      // The portrait is not revealed but fitted from 2D Gaussians; the agent sweeps over it while it forms.
+      drop(media);
+      const m = docRect(media);
+      await moveTo(a, m.x + m.w / 2, m.y + 12, 320 * k);
+      await splat.play((t, total) => {
+        const p = clamp(t / total, 0, 1);
+        place(a, m.x + m.w * (0.5 + 0.36 * Math.sin(t * 4.4)), m.y + m.h * (0.04 + 0.9 * p));
+      });
+    } else if (media) {
       const m = docRect(media);
       await moveTo(a, m.x + m.w / 2, m.y + 10, 320 * k);
       await anim(560 * k, (p) => {
@@ -632,6 +643,227 @@
 
   if (scrollY > 0) start(); // page restored mid-way
 
+  /* ================= Portrait fitted from 2D Gaussians ================= */
+  /*
+   * The photo is analysed coarse-to-fine: every cell of a 16 → 8 → 4 → 2 px grid becomes one anisotropic
+   * Gaussian (mean colour of the cell, oriented along the local edge by the structure tensor). Fine levels
+   * only keep cells with detail, like adding primitives where the residual is large. WebGL draws them as
+   * instanced splats: they fly in and grow level by level in grayscale, a colour front sweeps down the face,
+   * and the real photo cross-fades in at the end.
+   */
+  function createSplat(box) {
+    const img = box.querySelector('img');
+    const canvas = document.createElement('canvas');
+    canvas.className = 'splat-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    box.insertBefore(canvas, img.nextSibling);
+    const hud = make('splat-hud mono', box);
+    hud.setAttribute('aria-hidden', 'true');
+    const show = () => { box.classList.remove('splat-running'); box.classList.add('splat-done'); };
+
+    let gl = null;
+    try { gl = canvas.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false }); } catch (e) { gl = null; }
+    if (!gl) return { play: async () => show(), finish: show };
+
+    const VS = `#version 300 es
+      in vec2 aCorner; in vec2 aPos; in vec2 aSig; in float aRot; in vec3 aCol; in float aAlpha; in float aDelay; in vec2 aFrom;
+      uniform vec2 uGrid; uniform float uTime;
+      out vec2 vLocal; out vec3 vCol; out float vA; out float vY;
+      float back(float t) { float c1 = 1.70158, c3 = c1 + 1.0; return 1.0 + c3 * pow(t - 1.0, 3.0) + c1 * pow(t - 1.0, 2.0); }
+      void main() {
+        float p = clamp((uTime - aDelay) / 0.6, 0.0, 1.0);
+        float grow = p > 0.0 ? back(p) : 0.0;
+        float fly = 1.0 - pow(1.0 - p, 3.0);
+        vec2 local = aCorner * 3.0;
+        vec2 q = local * aSig * grow;
+        float c = cos(aRot), s = sin(aRot);
+        q = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+        vec2 w = aPos + aFrom * (1.0 - fly) + q;
+        vY = w.y / uGrid.y;
+        gl_Position = vec4(w.x / uGrid.x * 2.0 - 1.0, 1.0 - w.y / uGrid.y * 2.0, 0.0, 1.0);
+        vLocal = local; vCol = aCol; vA = aAlpha * min(1.0, p * 2.5);
+      }`;
+    const FS = `#version 300 es
+      precision mediump float;
+      in vec2 vLocal; in vec3 vCol; in float vA; in float vY;
+      uniform float uColor; uniform vec3 uAccent;
+      out vec4 o;
+      void main() {
+        float a = exp(-0.5 * dot(vLocal, vLocal)) * vA;
+        if (a < 0.004) discard;
+        float l = dot(vCol, vec3(0.299, 0.587, 0.114));
+        vec3 mono = mix(vec3(l), vec3(l) * uAccent * 1.6, 0.18);
+        float front = uColor * 1.3 - 0.15;
+        float sat = clamp((front - vY) / 0.12, 0.0, 1.0);
+        float band = exp(-pow((vY - front) / 0.025, 2.0)) * step(0.001, uColor) * (1.0 - step(0.999, uColor));
+        vec3 rgb = mix(mono, vCol, sat) + uAccent * band * 0.55;
+        o = vec4(rgb * a, a);
+      }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return { play: async () => show(), finish: show };
+
+    let data = null;       // analysed Gaussians
+    let vao = null;
+    let running = false;
+    let token = 0;
+
+    async function analyse() {
+      if (!img.complete || !img.naturalWidth) await new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); });
+      if (!img.naturalWidth) return null;
+      const aspect = (box.clientWidth / box.clientHeight) || 0.8;
+      const W = 128, H = Math.round(W / aspect);
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x2 = c.getContext('2d', { willReadFrequently: true });
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const sw = Math.min(iw, ih * aspect), shh = Math.min(ih, iw / aspect);
+      x2.drawImage(img, (iw - sw) * 0.5, (ih - shh) * 0.2, sw, shh, 0, 0, W, H);   // same crop as object-position 50% 20%
+      let px;
+      try { px = x2.getImageData(0, 0, W, H).data; } catch (e) { return null; }
+      const L = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) L[i] = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) / 255;
+      const levels = [{ s: 16, t: -1, k: 0.8, a: 1 }, { s: 8, t: 0.012, k: 0.62, a: 0.96 }, { s: 4, t: 0.03, k: 0.55, a: 0.94 }, { s: 2, t: 0.05, k: 0.55, a: 0.92 }];
+      const g = [];
+      levels.forEach((lv, li) => {
+        for (let cy = 0; cy < H; cy += lv.s) for (let cx = 0; cx < W; cx += lv.s) {
+          let n = 0, r = 0, gg = 0, b = 0, m = 0, m2 = 0, jxx = 0, jyy = 0, jxy = 0;
+          for (let y = cy; y < Math.min(H, cy + lv.s); y++) for (let x = cx; x < Math.min(W, cx + lv.s); x++) {
+            const i = y * W + x;
+            r += px[i * 4]; gg += px[i * 4 + 1]; b += px[i * 4 + 2];
+            const l = L[i]; m += l; m2 += l * l; n++;
+            const gx = L[y * W + Math.min(W - 1, x + 1)] - L[y * W + Math.max(0, x - 1)];
+            const gy = L[Math.min(H - 1, y + 1) * W + x] - L[Math.max(0, y - 1) * W + x];
+            jxx += gx * gx; jyy += gy * gy; jxy += gx * gy;
+          }
+          m /= n;
+          const std = Math.sqrt(Math.max(0, m2 / n - m * m));
+          if (std < lv.t) continue;
+          const tr = jxx + jyy;
+          const coh = tr > 1e-6 ? Math.min(1, Math.sqrt((jxx - jyy) ** 2 + 4 * jxy * jxy) / tr) : 0;
+          const rot = 0.5 * Math.atan2(2 * jxy, jxx - jyy) + Math.PI / 2;   // along the edge
+          const base = lv.s * lv.k;
+          const ang = Math.random() * Math.PI * 2, dist = (10 + Math.random() * 34) * (1 - li * 0.18);
+          g.push({
+            x: cx + lv.s * (0.5 + (Math.random() - 0.5) * 0.3), y: cy + lv.s * (0.5 + (Math.random() - 0.5) * 0.3),
+            sx: base * (1 + 0.9 * coh), sy: base * (1 - 0.45 * coh), rot,
+            r: r / n / 255, g: gg / n / 255, b: b / n / 255, a: lv.a,
+            delay: li * 0.42 + Math.random() * 0.5 + (cy / H) * 0.25,
+            fx: Math.cos(ang) * dist, fy: Math.sin(ang) * dist,
+          });
+        }
+      });
+      g.sort((p, q) => p.delay - q.delay < 0 ? -1 : 1);
+      // Draw order: coarse first (keeps detail on top), start times stay random within a level.
+      const order = g.slice().sort((p, q) => q.sx * q.sy - p.sx * p.sy);
+      const buf = new Float32Array(order.length * 12);
+      order.forEach((p, i) => buf.set([p.x, p.y, p.sx, p.sy, p.rot, p.r, p.g, p.b, p.a, p.delay, p.fx, p.fy], i * 12));
+      const end = Math.max(...g.map((p) => p.delay)) + 0.6;
+      return { W, H, buf, count: order.length, delays: g.map((p) => p.delay), end };
+    }
+
+    function setup() {
+      vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const quad = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = (n) => gl.getAttribLocation(prog, n);
+      gl.enableVertexAttribArray(loc('aCorner'));
+      gl.vertexAttribPointer(loc('aCorner'), 2, gl.FLOAT, false, 0, 0);
+      const inst = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, inst);
+      gl.bufferData(gl.ARRAY_BUFFER, data.buf, gl.STATIC_DRAW);
+      let off = 0;
+      for (const [name, size] of [['aPos', 2], ['aSig', 2], ['aRot', 1], ['aCol', 3], ['aAlpha', 1], ['aDelay', 1], ['aFrom', 2]]) {
+        const l = loc(name);
+        gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(l, size, gl.FLOAT, false, 48, off * 4);
+        gl.vertexAttribDivisor(l, 1);
+        off += size;
+      }
+    }
+
+    function accent() {
+      const v = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      const m = /^#?([0-9a-f]{6})$/i.exec(v);
+      if (!m) return [0.36, 0.27, 1];
+      const n = parseInt(m[1], 16);
+      return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+    }
+
+    function draw(t, color) {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const w = Math.round(box.clientWidth * dpr), h = Math.round(box.clientHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(prog);
+      gl.bindVertexArray(vao);
+      gl.uniform2f(gl.getUniformLocation(prog, 'uGrid'), data.W, data.H);
+      gl.uniform1f(gl.getUniformLocation(prog, 'uTime'), t);
+      gl.uniform1f(gl.getUniformLocation(prog, 'uColor'), color);
+      gl.uniform3fv(gl.getUniformLocation(prog, 'uAccent'), accent());
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.count);
+    }
+
+    const fmt = (n) => n.toLocaleString('en-US');
+    function countAt(t) {
+      let lo = 0, hi = data.delays.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (data.delays[mid] <= t) lo = mid + 1; else hi = mid; }
+      return lo;
+    }
+
+    /** Plays the fit; onFrame(t, total) lets the caller move an agent along. Resolves when the photo is in. */
+    async function play(onFrame) {
+      if (running) return;
+      if (!data) { data = await analyse(); if (data) setup(); }
+      if (!data || skipped && !root.classList.contains('vb-done')) { show(); return; }
+      running = true;
+      const my = ++token;
+      box.classList.remove('splat-done');
+      box.classList.add('splat-running');
+      const COLOR_AT = data.end + 0.1, COLOR_DUR = 1.1, FADE_AT = COLOR_AT + COLOR_DUR + 0.3;
+      const total = FADE_AT;
+      const t0 = performance.now();
+      await new Promise((res) => {
+        const step = (now) => {
+          if (my !== token) return res();
+          const t = (now - t0) / 1000;
+          const color = clamp((t - COLOR_AT) / COLOR_DUR, 0, 1);
+          draw(t, color);
+          const n = countAt(t);
+          hud.innerHTML = color > 0
+            ? `<span>2D Gaussian fit · <b>${fmt(data.count)}</b> splats</span><span>${color < 1 ? 'colorizing…' : 'done'}</span>`
+            : `<span>2D Gaussian fit · <b>${fmt(n)}</b> splats</span><span>level ${Math.min(4, 1 + Math.floor(t / 0.42))} / 4 · fitting…</span>`;
+          if (onFrame) onFrame(Math.min(t, total), total);
+          if (t >= total || skipped && !root.classList.contains('vb-done')) return res();
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+      if (my === token) { show(); running = false; }
+    }
+
+    function finish() { token++; running = false; show(); }
+
+    // Replay button (after the first fit).
+    const replay = document.createElement('button');
+    replay.type = 'button';
+    replay.className = 'splat-replay';
+    replay.innerHTML = '<span aria-hidden="true">↻</span> replay fit';
+    replay.setAttribute('aria-label', 'Replay the Gaussian fitting animation');
+    replay.addEventListener('click', () => { if (!running) play(); });
+    box.appendChild(replay);
+
+    return { play, finish };
+  }
+
   /* ================= Page helpers (run with or without the build) ================= */
 
   function initTheme() {
@@ -658,6 +890,7 @@
 
   function initMisc() {
     document.querySelectorAll('.current-year').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
+    document.querySelectorAll('[data-years-since]').forEach((el) => { el.textContent = String(new Date().getFullYear() - Number(el.dataset.yearsSince)); });
     const ageEl = document.getElementById('age');
     if (ageEl) {
       const today = new Date();
