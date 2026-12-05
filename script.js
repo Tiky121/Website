@@ -686,18 +686,11 @@
     const FS = `#version 300 es
       precision mediump float;
       in vec2 vLocal; in vec3 vCol; in float vA; in float vY;
-      uniform float uColor; uniform vec3 uAccent;
       out vec4 o;
       void main() {
         float a = exp(-0.5 * dot(vLocal, vLocal)) * vA;
         if (a < 0.004) discard;
-        float l = dot(vCol, vec3(0.299, 0.587, 0.114));
-        vec3 mono = mix(vec3(l), vec3(l) * uAccent * 1.6, 0.18);
-        float front = uColor * 1.3 - 0.15;
-        float sat = clamp((front - vY) / 0.12, 0.0, 1.0);
-        float band = exp(-pow((vY - front) / 0.025, 2.0)) * step(0.001, uColor) * (1.0 - step(0.999, uColor));
-        vec3 rgb = mix(mono, vCol, sat) + uAccent * band * 0.55;
-        o = vec4(rgb * a, a);
+        o = vec4(vCol * a, a);
       }`;
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const prog = gl.createProgram();
@@ -725,7 +718,7 @@
       try { px = x2.getImageData(0, 0, W, H).data; } catch (e) { return null; }
       const L = new Float32Array(W * H);
       for (let i = 0; i < W * H; i++) L[i] = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) / 255;
-      const levels = [{ s: 16, t: -1, k: 0.8, a: 1 }, { s: 8, t: 0.012, k: 0.62, a: 0.96 }, { s: 4, t: 0.03, k: 0.55, a: 0.94 }, { s: 2, t: 0.05, k: 0.55, a: 0.92 }];
+      const levels = [{ s: 16, t: -1, k: 0.8, a: 1 }, { s: 8, t: -1, k: 0.62, a: 0.96 }, { s: 4, t: 0.014, k: 0.55, a: 0.94 }, { s: 2, t: 0.026, k: 0.55, a: 0.92 }];
       const g = [];
       levels.forEach((lv, li) => {
         for (let cy = 0; cy < H; cy += lv.s) for (let cx = 0; cx < W; cx += lv.s) {
@@ -786,15 +779,7 @@
       }
     }
 
-    function accent() {
-      const v = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-      const m = /^#?([0-9a-f]{6})$/i.exec(v);
-      if (!m) return [0.36, 0.27, 1];
-      const n = parseInt(m[1], 16);
-      return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
-    }
-
-    function draw(t, color) {
+    function draw(t) {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       const w = Math.round(box.clientWidth * dpr), h = Math.round(box.clientHeight * dpr);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -807,8 +792,6 @@
       gl.bindVertexArray(vao);
       gl.uniform2f(gl.getUniformLocation(prog, 'uGrid'), data.W, data.H);
       gl.uniform1f(gl.getUniformLocation(prog, 'uTime'), t);
-      gl.uniform1f(gl.getUniformLocation(prog, 'uColor'), color);
-      gl.uniform3fv(gl.getUniformLocation(prog, 'uAccent'), accent());
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.count);
     }
 
@@ -828,18 +811,16 @@
       const my = ++token;
       box.classList.remove('splat-done');
       box.classList.add('splat-running');
-      const COLOR_AT = data.end + 0.1, COLOR_DUR = 1.1, FADE_AT = COLOR_AT + COLOR_DUR + 0.3;
-      const total = FADE_AT;
+      const total = data.end + 0.7;   // hold the finished fit briefly, then the photo fades in
       const t0 = performance.now();
       await new Promise((res) => {
         const step = (now) => {
           if (my !== token) return res();
           const t = (now - t0) / 1000;
-          const color = clamp((t - COLOR_AT) / COLOR_DUR, 0, 1);
-          draw(t, color);
+          draw(t);
           const n = countAt(t);
-          hud.innerHTML = color > 0
-            ? `<span>2D Gaussian fit · <b>${fmt(data.count)}</b> splats</span><span>${color < 1 ? 'colorizing…' : 'done'}</span>`
+          hud.innerHTML = t >= data.end
+            ? `<span>2D Gaussian fit · <b>${fmt(data.count)}</b> splats</span><span>done</span>`
             : `<span>2D Gaussian fit · <b>${fmt(n)}</b> splats</span><span>level ${Math.min(4, 1 + Math.floor(t / 0.42))} / 4 · fitting…</span>`;
           if (onFrame) onFrame(Math.min(t, total), total);
           if (t >= total || skipped && !root.classList.contains('vb-done')) return res();
