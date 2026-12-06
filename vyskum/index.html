@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="sk" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Výskum | Šimon Tibenský</title>
+  <meta name="description" content="Prehľad výskumu Šimona Tibenského na ÚMIKT FEI STU: čo je publikované, čo je v recenzii a na čom sa práve pracuje.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F6F7F9">
+  <link rel="icon" href="../icons/logo.ico" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="vyskum.css">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.replace('no-js', 'js');
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark' || t === 'light') root.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <script defer src="vyskum.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Preskočiť na obsah</a>
+
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="https://simontibensky.com/"><span class="brand-first">Šimon</span><span class="brand-last">Tibenský</span><span class="brand-sep" aria-hidden="true">/</span><span class="brand-page">výskum</span></a>
+    <nav class="bar-nav" aria-label="Sekcie">
+      <a href="#obraz">2D obraz</a>
+      <a href="#3d">3D scény</a>
+      <a href="#ai">Jazykové modely</a>
+      <a href="#aplikacie">Aplikácie</a>
+    </nav>
+    <button class="icon-btn" type="button" id="theme-toggle" aria-label="Prepnúť farebný režim">
+      <svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <h1 class="h1">Na čom pracujem.</h1>
+      <div class="hero-text">
+        <p class="lead">Prehľad môjho výskumu na Ústave multimediálnych informačných a komunikačných technológií FEI STU. Pri každom projekte je v pár vetách, o čom je, čo obsahuje a v akom je stave: či už vyšiel, čaká na posudky, alebo sa na ňom práve pracuje.</p>
+        <p class="byline">Ing. Šimon Tibenský, PhD. · výskumník, ÚMIKT FEI STU Bratislava<br><span class="byline-date">Stav k 7. decembru 2026</span></p>
+      </div>
+      <dl class="legend" aria-label="Počet projektov podľa stavu">
+        <div><dt><span class="status s-pub">Publikované</span></dt><dd><b>2</b> články vyšli v časopise</dd></div>
+        <div><dt><span class="status s-rev">V recenzii</span></dt><dd><b>2</b> články čakajú na posudky</dd></div>
+        <div><dt><span class="status s-sub">Pred podaním</span></dt><dd><b>1</b> článok je hotový a ide do časopisu</dd></div>
+        <div><dt><span class="status s-wip">Rozpracované</span></dt><dd><b>8</b> projektov, na ktorých práve pracujem</dd></div>
+        <div><dt><span class="status s-app">Nasadené / prototyp</span></dt><dd><b>3</b> funkčné aplikácie</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Overview -->
+  <section class="overview" aria-labelledby="prehlad-title">
+    <div class="wrap">
+      <div class="ov-head">
+        <h2 class="h2" id="prehlad-title">Všetko na jednej obrazovke</h2>
+        <div class="filter" role="group" aria-label="Zobraziť projekty podľa stavu">
+          <button type="button" class="chip" data-filter="all" aria-pressed="true">Všetko</button>
+          <button type="button" class="chip" data-filter="pub" aria-pressed="false"><span class="dot d-pub" aria-hidden="true"></span>Publikované</button>
+          <button type="button" class="chip" data-filter="rev" aria-pressed="false"><span class="dot d-rev" aria-hidden="true"></span>V recenzii</button>
+          <button type="button" class="chip" data-filter="sub" aria-pressed="false"><span class="dot d-sub" aria-hidden="true"></span>Pred podaním</button>
+          <button type="button" class="chip" data-filter="wip" aria-pressed="false"><span class="dot d-wip" aria-hidden="true"></span>Rozpracované</button>
+          <button type="button" class="chip" data-filter="app" aria-pressed="false"><span class="dot d-app" aria-hidden="true"></span>Nasadené</button>
+        </div>
+      </div>
+
+      <div class="ov-table" role="table" aria-label="Prehľad projektov">
+        <div class="ov-row" role="row">
+          <div class="ov-theme" role="rowheader"><a href="#obraz">Obraz a video z 2D Gaussiánov</a></div>
+          <ul class="ov-items" role="cell">
+            <li data-status="pub"><a href="#gaussiancfr"><span class="dot d-pub" aria-hidden="true"></span>GaussianCFR<span class="ov-tag">IEEE Access</span></a></li>
+            <li data-status="rev"><a href="#ml2dgs"><span class="dot d-rev" aria-hidden="true"></span>ML-2DGS<span class="ov-tag">IEEE TIP</span></a></li>
+            <li data-status="rev"><a href="#gausslm"><span class="dot d-rev" aria-hidden="true"></span>GaussLM<span class="ov-tag">IEEE TIP</span></a></li>
+            <li data-status="sub"><a href="#deltags"><span class="dot d-sub" aria-hidden="true"></span>DeltaGS<span class="ov-tag">IEEE Access</span></a></li>
+            <li data-status="wip"><a href="#promptsplat"><span class="dot d-wip" aria-hidden="true"></span>PromptSplat<span class="ov-tag">cieľ IEEE TVCG</span></a></li>
+          </ul>
+        </div>
+        <div class="ov-row" role="row">
+          <div class="ov-theme" role="rowheader"><a href="#3d">3D rekonštrukcia scén</a></div>
+          <ul class="ov-items" role="cell">
+            <li data-status="pub"><a href="#anchorgs"><span class="dot d-pub" aria-hidden="true"></span>AnchorGS<span class="ov-tag">IEEE Access</span></a></li>
+            <li data-status="wip"><a href="#carved"><span class="dot d-wip" aria-hidden="true"></span>Carved Gaussians</a></li>
+            <li data-status="wip"><a href="#pcws"><span class="dot d-wip" aria-hidden="true"></span>Vlnový splatting (PCWS)<span class="ov-tag">cieľ IEEE TVCG</span></a></li>
+            <li data-status="wip"><a href="#instantcolmap"><span class="dot d-wip" aria-hidden="true"></span>Živá 3D rekonštrukcia</a></li>
+          </ul>
+        </div>
+        <div class="ov-row" role="row">
+          <div class="ov-theme" role="rowheader"><a href="#ai">Jazykové modely a učenie</a></div>
+          <ul class="ov-items" role="cell">
+            <li data-status="wip"><a href="#curvstep"><span class="dot d-wip" aria-hidden="true"></span>CurvStep</a></li>
+            <li data-status="wip"><a href="#kompresia"><span class="dot d-wip" aria-hidden="true"></span>Kompresia LLM</a></li>
+            <li data-status="wip"><a href="#childhood"><span class="dot d-wip" aria-hidden="true"></span>Artificial Childhood</a></li>
+          </ul>
+        </div>
+        <div class="ov-row" role="row">
+          <div class="ov-theme" role="rowheader"><a href="#aplikacie">Aplikovaný výskum</a></div>
+          <ul class="ov-items" role="cell">
+            <li data-status="wip"><a href="#spj"><span class="dot d-wip" aria-hidden="true"></span>SPJ-Live</a></li>
+            <li data-status="app"><a href="#avatar"><span class="dot d-app" aria-hidden="true"></span>Realtime AI avatar</a></li>
+            <li data-status="app"><a href="#avatar-stu"><span class="dot d-app" aria-hidden="true"></span>AI avatar STU</a></li>
+            <li data-status="app"><a href="#lexcheck"><span class="dot d-app" aria-hidden="true"></span>LexCheck SK</a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="ov-empty" hidden>V tomto stave momentálne nie je žiadny projekt.</p>
+    </div>
+  </section>
+
+  <!-- 2D -->
+  <section class="sec" id="obraz">
+    <div class="wrap sec-grid">
+      <div class="sec-side">
+        <h2 class="h2">Obraz a video z 2D Gaussiánov</h2>
+        <p class="sec-intro">Bežný obrázok je mriežka pixelov. Ja ho opisujem ako súčet tisícok mäkkých farebných elíps, takzvaných 2D Gaussiánov. Takýto zápis je kompaktný, vykreslí sa veľmi rýchlo a dá sa priamo upravovať. Skúmam, ako ho získať čo najrýchlejšie, ako ho skomprimovať a ako ho použiť na video a generovanie obrázkov.</p>
+        <a class="side-link" href="https://simontibensky.com/gaussian/">Krátky interaktívny úvod do metódy <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="projs">
+
+        <article class="proj" id="gaussiancfr" data-status="pub">
+          <div class="proj-main">
+            <h3 class="h3">GaussianCFR</h3>
+            <p class="proj-sub">Rýchla reprezentácia a kompresia obrázka pevným počtom Gaussiánov</p>
+            <p>Obrázok sa opíše vopred daným počtom Gaussiánov. Tie, ktoré sú zbytočné, metóda presunie tam, kde je obraz zachytený najhoršie, a farby všetkých Gaussiánov naraz presne dopočíta. Výsledok je rýchly a kvalitný a dá sa uložiť do malého súboru.</p>
+            <ul class="proj-list">
+              <li>presun Gaussiánov na problematické miesta v uzavretom tvare, bez dlhého ladenia</li>
+              <li>kodek, ktorý z reprezentácie vytvorí malý súbor</li>
+              <li>porovnanie so súčasnými metódami na štandardných dátach</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-pub">Publikované</span>
+            <dl class="facts">
+              <div><dt>Časopis</dt><dd>IEEE Access, 2026</dd></div>
+              <div><dt>Autori</dt><dd><b>Š. Tibenský</b>, M. Vančo, I. Minárik, J. Venjarski, G. Rozinaj</dd></div>
+            </dl>
+            <p class="links"><a href="https://ieeexplore.ieee.org/abstract/document/11816134" target="_blank" rel="noopener">IEEE Xplore ↗</a><a href="https://doi.org/10.1109/ACCESS.2026.3757917" target="_blank" rel="noopener">DOI ↗</a></p>
+          </aside>
+        </article>
+
+        <article class="proj" id="ml2dgs" data-status="rev">
+          <div class="proj-main">
+            <h3 class="h3">ML-2DGS</h3>
+            <p class="proj-sub">Prevod obrázka do Gaussiánov v reálnom čase pomocou naučeného optimalizátora</p>
+            <p>Bežne treba Gaussiány na každý obrázok dlho ladiť. Tu sa neurónová sieť naučí, ako ich posúvať, a nový obrázok prevedie na Gaussiány za zlomok času. Funguje to aj na živom obraze z webkamery.</p>
+            <ul class="proj-list">
+              <li>naučený optimalizátor, ktorý nahrádza tisíce krokov klasickej optimalizácie</li>
+              <li>prevod jednotlivých snímok v reálnom čase</li>
+              <li>živé demo na webkamere</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-rev">V recenzii</span>
+            <dl class="facts">
+              <div><dt>Časopis</dt><dd>IEEE Transactions on Image Processing</dd></div>
+              <div><dt>Autori</dt><dd><b>Š. Tibenský</b>, M. Vančo, G. Rozinaj, R. Vargic</dd></div>
+            </dl>
+            <p class="links"><a href="https://arxiv.org/abs/2612.05695" target="_blank" rel="noopener">Preprint arXiv ↗</a></p>
+          </aside>
+        </article>
+
+        <article class="proj" id="gausslm" data-status="rev">
+          <div class="proj-main">
+            <h3 class="h3">GaussLM</h3>
+            <p class="proj-sub">Doladenie Gaussiánov za čas jednej snímky videa</p>
+            <p>Ďalší krok smerom k živému videu. Gaussiány sa doladia za desiatky milisekúnd, teda v čase, ktorý video dáva na jednu snímku. Metóda využíva presnú matematiku pre každý Gaussián zvlášť a naučené kroky klasickej Levenbergovej-Marquardtovej metódy.</p>
+            <ul class="proj-list">
+              <li>naučené kroky optimalizácie s presným výpočtom pre každý Gaussián</li>
+              <li>ostrý výsledok v časovom limite živého videa</li>
+              <li>porovnanie s najrýchlejšími existujúcimi metódami</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-rev">V recenzii</span>
+            <dl class="facts">
+              <div><dt>Časopis</dt><dd>IEEE Transactions on Image Processing</dd></div>
+              <div><dt>Autori</dt><dd><b>Š. Tibenský</b>, M. Vančo, G. Rozinaj, I. Minárik, J. Fridrich</dd></div>
+            </dl>
+            <p class="links"><a href="https://arxiv.org/abs/2612.03592" target="_blank" rel="noopener">Preprint arXiv ↗</a></p>
+          </aside>
+        </article>
+
+        <article class="proj" id="deltags" data-status="sub">
+          <div class="proj-main">
+            <h3 class="h3">DeltaGS</h3>
+            <p class="proj-sub">Video kodek z Gaussiánov, ktorý posiela iba zmeny</p>
+            <p>Namiesto toho, aby sa každá snímka videa zapisovala nanovo, posielajú sa iba zmeny: ktoré Gaussiány sa pohli, zmenili alebo pribudli. Statické časti obrazu tak zostanú pokojné a prenáša sa len to, čo sa naozaj deje.</p>
+            <ul class="proj-list">
+              <li>kódovanie videa ako postupných zmien Gaussiánov</li>
+              <li>živé demo z webkamery so zobrazením pohybu Gaussiánov</li>
+              <li>nadväzuje na ML-2DGS a rozširuje ho z obrázkov na video</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-sub">Pred podaním</span>
+            <dl class="facts">
+              <div><dt>Časopis</dt><dd>IEEE Access</dd></div>
+              <div><dt>Stav</dt><dd>článok je dopísaný, podklady na podanie sú pripravené</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+        <article class="proj" id="promptsplat" data-status="wip">
+          <div class="proj-main">
+            <h3 class="h3">PromptSplat</h3>
+            <p class="proj-sub">Generovanie obrázkov z textu priamo do Gaussiánov</p>
+            <p>Generatívny model vytvorí obrázok podľa textového popisu, no výsledkom nie sú pixely, ale rovno 2D Gaussiány. Vygenerovaný obrázok sa preto dá hneď upravovať, napríklad farby, tvary či rozlíšenie, bez ďalšieho trénovania.</p>
+            <ul class="proj-list">
+              <li>difúzny model (DiT), ktorý generuje v priestore Gaussiánov</li>
+              <li>každý Gaussián má vo všetkých obrázkoch rovnaký význam, čo umožňuje jednoduché úpravy</li>
+              <li>experimenty a písanie článku prebiehajú</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-wip">Rozpracované</span>
+            <dl class="facts">
+              <div><dt>Cieľ</dt><dd>IEEE Transactions on Visualization and Computer Graphics</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 3D -->
+  <section class="sec" id="3d">
+    <div class="wrap sec-grid">
+      <div class="sec-side">
+        <h2 class="h2">3D rekonštrukcia scén</h2>
+        <p class="sec-intro">Z obyčajných fotiek alebo videa sa dá poskladať 3D scéna z miliónov priestorových Gaussiánov (3D Gaussian splatting). Takú scénu si potom možno prezerať z ľubovoľného uhla v reálnom čase. Zlepšujem kvalitu, fyzikálnu vernosť a rýchlosť tejto rekonštrukcie.</p>
+      </div>
+      <div class="projs">
+
+        <article class="proj" id="anchorgs" data-status="pub">
+          <div class="proj-main">
+            <h3 class="h3">AnchorGS</h3>
+            <p class="proj-sub">Čisté rovné plochy v 3D rekonštrukcii</p>
+            <p>Veľké rovné plochy ako steny, podlahy či stoly robia 3D rekonštrukcii problémy: vznikajú na nich diery a poletujúce artefakty. AnchorGS v scéne nájde roviny a Gaussiány k nim ukotví, takže plochy vyjdú čisté a stabilné.</p>
+            <ul class="proj-list">
+              <li>automatické nájdenie rovín v scéne</li>
+              <li>trojfázová optimalizácia s väzbou na nájdené roviny</li>
+              <li>overenie na štandardných dátach</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-pub">Publikované</span>
+            <dl class="facts">
+              <div><dt>Časopis</dt><dd>IEEE Access, 2025</dd></div>
+              <div><dt>Autori</dt><dd><b>Š. Tibenský</b>, G. Rozinaj, I. Minárik, M. Vančo, J. Venjarski</dd></div>
+            </dl>
+            <p class="links"><a href="https://ieeexplore.ieee.org/abstract/document/11199855" target="_blank" rel="noopener">IEEE Xplore ↗</a><a href="https://doi.org/10.1109/ACCESS.2025.3620099" target="_blank" rel="noopener">DOI ↗</a></p>
+          </aside>
+        </article>
+
+        <article class="proj" id="carved" data-status="wip">
+          <div class="proj-main">
+            <h3 class="h3">Carved Gaussians</h3>
+            <p class="proj-sub">Gaussiány, ktoré vedia aj odoberať</p>
+            <p>Každý Gaussián dostane malý „negatívny“ Gaussián, ktorý z neho môže časť vyrezať. Scéna sa tak skladá nielen pridávaním, ale aj odoberaním, čo lepšie zachytí ostré hrany a tenké detaily pri rovnakom počte prvkov.</p>
+            <ul class="proj-list">
+              <li>nový spôsob vykresľovania s odčítaním, vlastná implementácia na grafickej karte</li>
+              <li>3D prehliadač, ktorý ukáže kladné aj záporné Gaussiány zvlášť</li>
+              <li>prebieha rozsiahle porovnanie na štandardných scénach</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-wip">Rozpracované</span>
+            <dl class="facts">
+              <div><dt>Cieľ</dt><dd>časopis Q1 v počítačovej grafike</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+        <article class="proj" id="pcws" data-status="wip">
+          <div class="proj-main">
+            <h3 class="h3">Vlnový splatting (PCWS)</h3>
+            <p class="proj-sub">Gaussiány, ktoré vyžarujú svetlo ako vlnu</p>
+            <p>V bežnom 3D Gaussian splattingu každý Gaussián vyžaruje svetlo ako farebnú bodku. Tu vyžaruje vlnu, takže sa vlny môžu sčítať aj navzájom rušiť. Model tak dokáže verne zachytiť dúhové odlesky a interferenciu, napríklad na povrchu CD alebo DVD.</p>
+            <ul class="proj-list">
+              <li>renderer, ktorý bez vlnovej zložky presne zodpovedá klasickému 3D Gaussian splattingu</li>
+              <li>vlastný rasterizér na grafickej karte</li>
+              <li>fyzikálne overenie, napríklad rozlíšenie CD a DVD len z fotiek</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-wip">Rozpracované</span>
+            <dl class="facts">
+              <div><dt>Cieľ</dt><dd>IEEE Transactions on Visualization and Computer Graphics</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+        <article class="proj" id="instantcolmap" data-status="wip">
+          <div class="proj-main">
+            <h3 class="h3">Živá 3D rekonštrukcia zo známych kamier</h3>
+            <p class="proj-sub">3D scéna z viacerých kamier v reálnom čase</p>
+            <p>Ak je známe, kde stoja kamery, nie je nutné scénu dlho dopočítavať. Neurónová sieť z ich obrazu priamo vytvorí 3D model a priebežne ho dolaďuje, takže vzniká živá 3D scéna, napríklad z dvoch až piatich kamier.</p>
+            <ul class="proj-list">
+              <li>priamy výpočet 3D bodov zo snímok a známych kamier</li>
+              <li>naučené dolaďovanie Gaussiánov pre živé video</li>
+              <li>prehliadač, do ktorého sa dajú nahrať vlastné scény</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-wip">Rozpracované</span>
+            <dl class="facts">
+              <div><dt>Súvis</dt><dd>prenáša prístup z ML-2DGS a DeltaGS do 3D</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- AI -->
+  <section class="sec" id="ai">
+    <div class="wrap sec-grid">
+      <div class="sec-side">
+        <h2 class="h2">Jazykové modely a učenie</h2>
+        <p class="sec-intro">Druhá línia výskumu sa týka umelej inteligencie všeobecne: ako veľké jazykové modely „premýšľajú“, ako ich zmenšiť bez straty kvality a či sa sieť dokáže učiť zo skúsenosti podobne ako dieťa.</p>
+      </div>
+      <div class="projs">
+
+        <article class="proj" id="curvstep" data-status="wip">
+          <div class="proj-main">
+            <h3 class="h3">CurvStep</h3>
+            <p class="proj-sub">Prečo jazykovým modelom nepomáha premýšľať dlhšie</p>
+            <p>Niektoré jazykové modely premýšľajú tak, že tie isté vrstvy prejdú viackrát po sebe. Logicky by viac opakovaní malo znamenať lepšiu odpoveď, no v praxi sa kvalita zhorší. Skúmam, prečo sa to deje a kde presne v modeli sa chyba hromadí.</p>
+            <ul class="proj-list">
+              <li>meranie na štandardných testoch (ARC, HellaSwag, MMLU)</li>
+              <li>presná lokalizácia príčiny poklesu v modeli</li>
+              <li>experimenty s vopred zafixovaným postupom, rukopis je v príprave</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-wip">Rozpracované</span>
+            <dl class="facts">
+              <div><dt>Stav</dt><dd>analýza hotová, rukopis v príprave</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+        <article class="proj" id="kompresia" data-status="wip">
+          <div class="proj-main">
+            <h3 class="h3">Kompresia jazykových modelov</h3>
+            <p class="proj-sub">Menší model, ktorý neohlúpne</p>
+            <p>Veľké jazykové modely zaberajú desiatky gigabajtov. Hľadám spôsob, ako ich zmenšiť bez straty kvality: bezstratovo, keď sa model obnoví bit po bite, aj stratovo, keď sa bity prideľujú tam, kde na nich najviac záleží.</p>
+            <ul class="proj-list">
+              <li>bezstratový kompresor váh s overením presnosti bit po bite</li>
+              <li>nové kódovanie, ktoré pri rovnakej veľkosti robí menšiu chybu ako bežné metódy</li>
+              <li>prehľad prístupov, ktoré nefungujú, aj s vysvetlením prečo</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-wip">Rozpracované</span>
+            <dl class="facts">
+              <div><dt>Stav</dt><dd>prvé výsledky, overuje sa novosť voči literatúre</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+        <article class="proj" id="childhood" data-status="wip">
+          <div class="proj-main">
+            <h3 class="h3">Artificial Childhood</h3>
+            <p class="proj-sub">Sieť, ktorá sa učí ako dieťa</p>
+            <p>Malý model sa pozerá na jednoduchý 2D svet, sám v ňom robí akcie a učí sa predpovedať, čo sa stane. Otázka znie, či sieť, ktorá postupne rastie a mení svoje prepojenia, sa učí efektívnejšie ako veľká sieť, ktorá je od začiatku pevná.</p>
+            <ul class="proj-list">
+              <li>simulovaný svet a model, ktorý sa učí bez označených dát</li>
+              <li>férové porovnanie pri rovnakom výpočtovom rozpočte</li>
+              <li>zatiaľ sa rast neukázal ako výhoda, hľadá sa príčina</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-wip">Rozpracované</span>
+            <dl class="facts">
+              <div><dt>Stav</dt><dd>skorá fáza výskumu</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Applied -->
+  <section class="sec" id="aplikacie">
+    <div class="wrap sec-grid">
+      <div class="sec-side">
+        <h2 class="h2">Aplikovaný výskum</h2>
+        <p class="sec-intro">Výsledky výskumu prenášam do aplikácií, ktoré ľudia reálne používajú: digitálne avatary, preklad posunkového jazyka či kontrola právnych predpisov.</p>
+      </div>
+      <div class="projs">
+
+        <article class="proj" id="spj" data-status="wip">
+          <div class="proj-main">
+            <h3 class="h3">SPJ-Live</h3>
+            <p class="proj-sub">Slovenský posunkový jazyk do titulkov v reálnom čase</p>
+            <p>Prekladač, ktorý z obyčajnej kamery číta slovenský posunkový jazyk a priebežne ho prepisuje do slovenských titulkov. Model sa učí z videí s tlmočníkmi a sleduje ruky, tvár aj pery.</p>
+            <ul class="proj-list">
+              <li>dáta z vysielania s tlmočníkom a zo slovníka posunkov</li>
+              <li>vlastný model posunkového jazyka, predtrénovaný na veľkom množstve videa</li>
+              <li>živá aplikácia s priebežnými titulkami</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-wip">Rozpracované</span>
+            <dl class="facts">
+              <div><dt>Stav</dt><dd>prebiehajú tréningy a vyhodnocovanie</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+        <article class="proj" id="avatar" data-status="app">
+          <div class="proj-main">
+            <h3 class="h3">Realtime AI avatar</h3>
+            <p class="proj-sub">Fotorealistický digitálny človek, ktorý sa rozpráva</p>
+            <p>Avatar konkrétneho človeka vo 4K na výšku. Počúva, odpovedá a hýbe ústami synchrónne s rečou, po slovensky, anglicky aj nemecky, a to aj jeho vlastným, naklonovaným hlasom.</p>
+            <ul class="proj-list">
+              <li>vlastný model pohybu pier, natrénovaný na krátkej nahrávke človeka</li>
+              <li>lokálny klon hlasu, ktorý hovorí už počas písania odpovede</li>
+              <li>celý systém beží lokálne na jednom počítači</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-app">Funkčný prototyp</span>
+            <dl class="facts">
+              <div><dt>Stav</dt><dd>predvedený priemyselnému partnerovi</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+        <article class="proj" id="avatar-stu" data-status="app">
+          <div class="proj-main">
+            <h3 class="h3">AI avatar STU</h3>
+            <p class="proj-sub">Avatar univerzity na obrazovkách a LED totemoch</p>
+            <p>Návštevníci sa s avatarom rozprávajú cez vlastný telefón po naskenovaní QR kódu. Používa sa na podujatiach STU a obrazovky si spravuje priamo rektorát.</p>
+            <ul class="proj-list">
+              <li>správcovský panel na schvaľovanie obrazoviek, výber avatara a jazyka</li>
+              <li>podpora rôznych formátov, od monitora po LED totem 60 × 200 cm</li>
+              <li>sledovanie mesačného limitu minút rozhovorov</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-app">Nasadené</span>
+            <dl class="facts">
+              <div><dt>Používa</dt><dd>Rektorát STU, podujatia univerzity</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+        <article class="proj" id="lexcheck" data-status="app">
+          <div class="proj-main">
+            <h3 class="h3">LexCheck SK</h3>
+            <p class="proj-sub">Kontrola obecných nariadení voči zákonom</p>
+            <p>Ako kontrola pravopisu, len pre právo. Nástroj ešte pred schválením všeobecne záväzného nariadenia obce upozorní, ak je v rozpore so zákonom alebo odkazuje na neexistujúci či zrušený paragraf.</p>
+            <ul class="proj-list">
+              <li>automatické stiahnutie citovaných zákonov zo Slov-Lexu</li>
+              <li>matematické overenie číselných limitov, napríklad sadzieb a lehôt</li>
+              <li>zostavenie znenia zákona po novele s vyznačenými zmenami</li>
+            </ul>
+          </div>
+          <aside class="proj-side">
+            <span class="status s-app">Prototyp</span>
+            <dl class="facts">
+              <div><dt>Stav</dt><dd>funkčný prototyp s webovým rozhraním</dd></div>
+            </dl>
+          </aside>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Closed directions + projects and teaching -->
+  <section class="sec sec-tail" id="dalsie">
+    <div class="wrap tail-grid">
+      <div class="tail-col">
+        <h2 class="h2">Uzavreté smery</h2>
+        <p class="sec-intro">Aj negatívny výsledok je výsledok. Tieto smery som overil a ďalej ich nerozvíjam.</p>
+        <ul class="plain">
+          <li><b>Krivky namiesto Gaussiánov.</b> Opis obrázka krivkami a pásmi namiesto Gaussiánov. Na fotografiách neprináša zisk, zmysel by mohol mať pri ilustráciách a diagramoch.</li>
+          <li><b>Stránkovanie presnosti v jazykových modeloch.</b> Presnejšie váhy načítať len pre ťažké slová. Test ukázal, že model potrebuje takmer všetky váhy stále, takže úspora pamäte nevzniká.</li>
+        </ul>
+      </div>
+      <div class="tail-col">
+        <h2 class="h2">Projekty a vedenie študentov</h2>
+        <p class="sec-intro">Výskum prebieha aj v rámci projektov ústavu a pri vedení študentov.</p>
+        <ul class="plain">
+          <li><b>DISIC.</b> Výskumný projekt ústavu. Záverečná správa o testovaní a hodnotení (D4.4) je dokončená.</li>
+          <li><b>PrECySe, NEXT, EULiST.</b> Európske projekty Erasmus+ v oblasti kybernetickej bezpečnosti, digitálnej transformácie a spolupráce univerzít.</li>
+          <li><b>Diplomová práca: AI tutor.</b> Vedenie práce o tútorovi, ktorý študentov prevedie predmetom po krokoch a správnosť overuje výpočtom, nie len jazykovým modelom.</li>
+          <li><b>Tímový projekt: Inside-Out VR.</b> Vedenie tímu, ktorý navrhuje kamerový systém, z ktorého záberov sa dá rozhliadať vo VR.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <p>Šimon Tibenský · ÚMIKT FEI STU Bratislava · stav k 7. 12. 2026</p>
+    <p class="foot-links"><a href="https://simontibensky.com/#publications">Publikácie</a><a href="https://simontibensky.com/#contact">Kontakt</a><a href="https://simontibensky.com/">simontibensky.com</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
